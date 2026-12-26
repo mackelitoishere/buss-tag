@@ -41,7 +41,14 @@ table.w td.tm{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowr
 .temp{font-size:1.2rem;font-weight:700}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding:4px 0 16px}
 a{color:var(--accent)}
+#map{height:320px;border-radius:10px;overflow:hidden;isolation:isolate}
+.bm{background:var(--accent);color:#fff;font-weight:700;border-radius:12px;text-align:center;line-height:20px;font-size:13px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+@media (prefers-color-scheme:dark){.bm{color:#06121f}}
+#maplist{margin-top:8px}
+button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--accent);color:#fff;font:inherit;font-weight:600}
+@media (prefers-color-scheme:dark){button.r{color:#06121f}}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
 <main>
@@ -58,6 +65,15 @@ a{color:var(--accent)}
     <h2 id="h-bus">Buss mot stan från Svartbäckens vårdcentral <small id="u-bus" aria-live="polite"></small></h2>
     <ul id="bus" aria-live="polite"><li class="sub">Laddar…</li></ul>
     <div id="e-bus" class="err" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-map">
+    <h2 id="h-map">Karta: nästa 5 bussar mot vårdcentralen <small id="u-map"></small></h2>
+    <div id="map" role="img" aria-label="Karta över bussar på väg mot Svartbäckens vårdcentral"></div>
+    <div id="maplist" class="sub"></div>
+    <button id="mapresume" class="r" hidden>Kartan är pausad – tryck för att fortsätta</button>
+    <div class="sub">Bussarnas GPS-positioner, uppdaterade var 5:e sekund i upp till 10 minuter åt gången.</div>
+    <div id="e-map" class="err" role="alert"></div>
   </section>
 
   <section aria-labelledby="h-dis">
@@ -86,6 +102,7 @@ a{color:var(--accent)}
 </main>
 <footer>Data från <a href="https://www.trafiklab.se" target="_blank" rel="noopener">Trafiklab.se</a>, Trafikverket och <a href="https://www.smhi.se" target="_blank" rel="noopener">SMHI</a>.</footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const API = "https://svartbacken.markus-l-uppsala.workers.dev";
 
@@ -151,6 +168,46 @@ const renderDisTo = id => d => {
     : '<div class="status ok">Inga kända störningar</div>';
 };
 
+let map, bm = {}, lastKey = "";
+const bmIcon = line => L.divIcon({ className: "", html: `<div class="bm">${esc(line)}</div>`, iconSize: [38, 24], iconAnchor: [19, 12] });
+const glide = (m, to) => {
+  const from = m.getLatLng(), t0 = performance.now();
+  const step = t => { const f = Math.min(1, (t - t0) / 4500); m.setLatLng([from.lat + (to[0] - from.lat) * f, from.lng + (to[1] - from.lng) * f]); if (f < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
+const renderMap = d => {
+  if (typeof L === "undefined") throw new Error("Kartbiblioteket kunde inte laddas");
+  if (!map) {
+    map = L.map("map").setView([d.target.lat, d.target.lon], 14);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    L.circleMarker([d.target.lat, d.target.lon], { radius: 9, color: "#fff", weight: 2, fillColor: "#b3261e", fillOpacity: 1 })
+      .addTo(map).bindTooltip(d.target.name || "Svartbäckens vårdcentral");
+  }
+  const seen = {};
+  d.buses.forEach(b => {
+    seen[b.id] = 1;
+    const label = `Linje ${b.line} mot ${b.direction}: ${b.minutes < 1 ? "nu" : b.minutes + " min"}`;
+    let o = bm[b.id];
+    if (!o) {
+      o = bm[b.id] = { m: L.marker([b.lat, b.lon], { icon: bmIcon(b.line) }).addTo(map),
+                       p: L.polyline(b.path, { color: "#0b5cad", weight: 3, opacity: .5 }).addTo(map) };
+      o.m.bindTooltip(label);
+    } else { glide(o.m, [b.lat, b.lon]); o.p.setLatLngs(b.path); o.m.setTooltipContent(label); }
+  });
+  Object.keys(bm).forEach(id => { if (!seen[id]) { map.removeLayer(bm[id].m); map.removeLayer(bm[id].p); delete bm[id]; } });
+  const key = d.buses.map(b => b.id).sort().join(",");
+  if (key !== lastKey) {
+    lastKey = key;
+    const pts = [[d.target.lat, d.target.lon], ...d.buses.map(b => [b.lat, b.lon])];
+    if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 }); else map.setView(pts[0], 15);
+    map.invalidateSize();
+  }
+  $("maplist").innerHTML = (d.buses.length
+    ? d.buses.map(b => `<span class="tag">${esc(b.line)}</span> ${b.minutes < 1 ? "Nu" : b.minutes + " min"}`).join(" · ")
+    : "Ingen buss med GPS-position just nu.")
+    + (d.missing && d.missing.length ? `<br>Ingen GPS än: ${d.missing.map(m => esc(m.line) + " (" + m.minutes + " min)").join(", ")}` : "");
+};
+
 const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2");
 const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
 
@@ -171,7 +228,17 @@ setInterval(() => {
   if (n % 8 === 0) { load("/disruptions", "dis", renderDis); load("/disruptions-back", "dis2", renderDis2); }
   if (n % 40 === 0) load("/weather", "wx", renderWx);
 }, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+// Kartan uppdateras var 5:e sekund, men bara när fliken syns och i högst 10 minuter åt gången.
+let mapUntil = Date.now() + 10 * 60 * 1000;
+function mapLoop() {
+  if (document.hidden) return;
+  if (Date.now() > mapUntil) { $("mapresume").hidden = false; return; }
+  load("/map", "map", renderMap);
+}
+$("mapresume").onclick = () => { mapUntil = Date.now() + 10 * 60 * 1000; $("mapresume").hidden = true; mapLoop(); };
+setInterval(mapLoop, 5000);
+mapLoop();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); mapLoop(); } });
 </script>
 </body>
 </html>
