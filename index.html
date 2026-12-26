@@ -47,6 +47,9 @@ a{color:var(--accent)}
 #maplist{margin-top:8px}
 button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--accent);color:#fff;font:inherit;font-weight:600}
 @media (prefers-color-scheme:dark){button.r{color:#06121f}}
+#map.paused{opacity:.55}
+.tmin{display:block;font-size:.8rem;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.links a{font-weight:600;text-decoration:none}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -72,7 +75,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="map" role="img" aria-label="Karta över bussar på väg mot Svartbäckens vårdcentral"></div>
     <div id="maplist" class="sub"></div>
     <button id="mapresume" class="r" hidden>Kartan är pausad – tryck för att fortsätta</button>
-    <div class="sub">Bussarnas GPS-positioner, uppdaterade var 5:e sekund i upp till 10 minuter åt gången.</div>
+    <div class="sub">Bussarnas GPS-positioner, uppdaterade var 3:e sekund i upp till 2 minuter åt gången.</div>
     <div id="e-map" class="err" role="alert"></div>
   </section>
 
@@ -98,6 +101,14 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <h2 id="h-tr2">Tåg Stockholm C → Uppsala C <small id="u-tr2"></small></h2>
     <ul id="tr2" aria-live="polite"><li class="sub">Laddar…</li></ul>
     <div id="e-tr2" class="err" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-links">
+    <h2 id="h-links">Länkar</h2>
+    <ul class="links">
+      <li><a href="https://lokaltrafik-live.brinx.se/" target="_blank" rel="noopener">Lokaltrafik live ↗</a></li>
+      <!-- Lägg till fler länkar här: kopiera en <li>-rad ovan och ändra adress och text. -->
+    </ul>
   </section>
 </main>
 <footer>Data från <a href="https://www.trafiklab.se" target="_blank" rel="noopener">Trafiklab.se</a>, Trafikverket och <a href="https://www.smhi.se" target="_blank" rel="noopener">SMHI</a>.</footer>
@@ -156,9 +167,10 @@ const renderTrainsTo = id => d => {
         <div><span class="tag ${mt ? "mt" : "sj"}">${esc(t.operator)}</span> <span class="sub">Tåg ${esc(t.id)}${t.track ? " · spår " + esc(t.track) : ""}</span></div>
         <div class="sub">${t.canceled ? '<b class="cancel" style="text-decoration:none">INSTÄLLT</b>' : t.estimated ? `<span class="late">Ny tid ${esc(t.estimated)} (${t.delayMin > 0 ? "+" : ""}${t.delayMin} min)</span>` : "I tid"}</div>
       </div>
-      <div class="time ${t.canceled ? "cancel" : t.estimated ? "late" : ""}">${esc(t.planned)}</div>
+      <div class="time ${t.canceled ? "cancel" : t.estimated ? "late" : ""}">${esc(t.planned)}${t.canceled ? "" : `<span class="tmin" data-ts="${t.ts ?? t.sort}"></span>`}</div>
     </li>`;
   }).join("") : '<li class="sub">Inga avgångar hittades.</li>';
+  updMin();
 };
 
 const renderDisTo = id => d => {
@@ -168,45 +180,61 @@ const renderDisTo = id => d => {
     : '<div class="status ok">Inga kända störningar</div>';
 };
 
-let map, bm = {}, lastKey = "";
+let map, bm = {}, lastKey = null;
 const bmIcon = line => L.divIcon({ className: "", html: `<div class="bm">${esc(line)}</div>`, iconSize: [38, 24], iconAnchor: [19, 12] });
 const glide = (m, to) => {
+  if (m._anim) cancelAnimationFrame(m._anim);
   const from = m.getLatLng(), t0 = performance.now();
-  const step = t => { const f = Math.min(1, (t - t0) / 4500); m.setLatLng([from.lat + (to[0] - from.lat) * f, from.lng + (to[1] - from.lng) * f]); if (f < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  const step = t => {
+    const f = Math.min(1, (t - t0) / 2700);
+    m.setLatLng([from.lat + (to[0] - from.lat) * f, from.lng + (to[1] - from.lng) * f]);
+    if (f < 1) m._anim = requestAnimationFrame(step);
+  };
+  m._anim = requestAnimationFrame(step);
 };
 const renderMap = d => {
   if (typeof L === "undefined") throw new Error("Kartbiblioteket kunde inte laddas");
+  const T = [d.target.lat, d.target.lon];
   if (!map) {
-    map = L.map("map").setView([d.target.lat, d.target.lon], 14);
+    map = L.map("map").setView(T, 15);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-    L.circleMarker([d.target.lat, d.target.lon], { radius: 9, color: "#fff", weight: 2, fillColor: "#b3261e", fillOpacity: 1 })
+    L.circleMarker(T, { radius: 9, color: "#fff", weight: 2, fillColor: "#b3261e", fillOpacity: 1 })
       .addTo(map).bindTooltip(d.target.name || "Svartbäckens vårdcentral");
   }
+  // En markör per buss: flytta den befintliga, skapa bara en ny om bussen är ny.
   const seen = {};
   d.buses.forEach(b => {
     seen[b.id] = 1;
     const label = `Linje ${b.line} mot ${b.direction}: ${b.minutes < 1 ? "nu" : b.minutes + " min"}`;
-    let o = bm[b.id];
-    if (!o) {
-      o = bm[b.id] = { m: L.marker([b.lat, b.lon], { icon: bmIcon(b.line) }).addTo(map),
-                       p: L.polyline(b.path, { color: "#0b5cad", weight: 3, opacity: .5 }).addTo(map) };
-      o.m.bindTooltip(label);
-    } else { glide(o.m, [b.lat, b.lon]); o.p.setLatLngs(b.path); o.m.setTooltipContent(label); }
+    const old = bm[b.id];
+    if (old) { glide(old, [b.lat, b.lon]); old.setTooltipContent(label); }
+    else { const m = L.marker([b.lat, b.lon], { icon: bmIcon(b.line) }).addTo(map); bm[b.id] = m; m.bindTooltip(label); }
   });
-  Object.keys(bm).forEach(id => { if (!seen[id]) { map.removeLayer(bm[id].m); map.removeLayer(bm[id].p); delete bm[id]; } });
+  // Ta bort markörer för bussar som inte längre ska visas (t.ex. har passerat hållplatsen).
+  Object.keys(bm).forEach(id => {
+    if (!seen[id]) { if (bm[id]._anim) cancelAnimationFrame(bm[id]._anim); map.removeLayer(bm[id]); delete bm[id]; }
+  });
+  // Hållplatsen längst ned i mitten: bussarna kommer uppifrån. Ramen speglas kring hållplatsen
+  // i sidled och sträcker sig minst ca 450 m norrut.
   const key = d.buses.map(b => b.id).sort().join(",");
   if (key !== lastKey) {
     lastKey = key;
-    const pts = [[d.target.lat, d.target.lon], ...d.buses.map(b => [b.lat, b.lon])];
-    if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 }); else map.setView(pts[0], 15);
+    const pts = [T, [T[0] + 0.004, T[1]]];
+    d.buses.forEach(b => { pts.push([b.lat, b.lon]); pts.push([b.lat, 2 * T[1] - b.lon]); });
     map.invalidateSize();
+    map.fitBounds(pts, { padding: [30, 30], maxZoom: 16, animate: false });
   }
   $("maplist").innerHTML = (d.buses.length
     ? d.buses.map(b => `<span class="tag">${esc(b.line)}</span> ${b.minutes < 1 ? "Nu" : b.minutes + " min"}`).join(" · ")
     : "Ingen buss med GPS-position just nu.")
     + (d.missing && d.missing.length ? `<br>Ingen GPS än: ${d.missing.map(m => esc(m.line) + " (" + m.minutes + " min)").join(", ")}` : "");
 };
+
+const minTxt = ts => {
+  const m = Math.round((ts - Date.now()) / 60000);
+  return m < 0 ? "(avgått)" : m < 1 ? "(nu)" : m < 60 ? `(${m} min)` : `(${Math.floor(m / 60)} h ${m % 60} min)`;
+};
+const updMin = () => document.querySelectorAll("[data-ts]").forEach(e => { e.textContent = minTxt(Number(e.dataset.ts)); });
 
 const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2");
 const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
@@ -228,15 +256,17 @@ setInterval(() => {
   if (n % 8 === 0) { load("/disruptions", "dis", renderDis); load("/disruptions-back", "dis2", renderDis2); }
   if (n % 40 === 0) load("/weather", "wx", renderWx);
 }, 15000);
-// Kartan uppdateras var 5:e sekund, men bara när fliken syns och i högst 10 minuter åt gången.
-let mapUntil = Date.now() + 10 * 60 * 1000;
+// Kartan uppdateras var 3:e sekund, men bara när fliken syns och i högst 2 minuter åt gången.
+const MAP_MS = 2 * 60 * 1000;
+let mapUntil = Date.now() + MAP_MS;
 function mapLoop() {
   if (document.hidden) return;
-  if (Date.now() > mapUntil) { $("mapresume").hidden = false; return; }
+  if (Date.now() > mapUntil) { $("mapresume").hidden = false; $("map").classList.add("paused"); return; }
   load("/map", "map", renderMap);
 }
-$("mapresume").onclick = () => { mapUntil = Date.now() + 10 * 60 * 1000; $("mapresume").hidden = true; mapLoop(); };
-setInterval(mapLoop, 5000);
+$("mapresume").onclick = () => { mapUntil = Date.now() + MAP_MS; $("mapresume").hidden = true; $("map").classList.remove("paused"); mapLoop(); };
+setInterval(mapLoop, 3000);
+setInterval(updMin, 15000);
 mapLoop();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); mapLoop(); } });
 </script>
