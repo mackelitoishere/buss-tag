@@ -50,6 +50,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 #map.paused{opacity:.55}
 .tmin{display:block;font-size:.8rem;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .links a{font-weight:600;text-decoration:none}
+button.sec{margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--accent);font:inherit;font-weight:600}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -61,6 +62,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
       <thead><tr><th>Tid</th><th>Väder</th><th class="n">Nederbörd</th><th class="n">Vind (by)</th></tr></thead>
       <tbody id="wx"><tr><td colspan="4" class="sub">Laddar…</td></tr></tbody>
     </table>
+    <button id="wxtoggle" class="sec" hidden aria-expanded="false"></button>
     <div id="e-wx" class="err" role="alert"></div>
   </section>
 
@@ -136,8 +138,11 @@ async function load(path, key, render) {
   }
 }
 
-const renderWx = d => {
-  $("wx").innerHTML = d.rows.length ? d.rows.map((r, i) => `
+let wxOpen = false, wxData = null;
+const drawWx = () => {
+  const rows = wxData ? wxData.rows : [];
+  const shown = wxOpen ? rows : rows.slice(0, 1);
+  $("wx").innerHTML = shown.length ? shown.map(r => `
     <tr>
       <td class="tm">${esc(r.time)}</td>
       <td><div class="wx"><span class="ico" aria-hidden="true">${r.icon}</span>
@@ -145,7 +150,13 @@ const renderWx = d => {
       <td class="n">${r.precip > 0 ? fmt(r.precip, 1) + " mm/h" : "–"}</td>
       <td class="n">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s</td>
     </tr>`).join("") : '<tr><td colspan="4" class="sub">Ingen prognos just nu.</td></tr>';
+  const b = $("wxtoggle");
+  b.hidden = rows.length < 2;
+  b.textContent = wxOpen ? "Visa färre timmar" : `Visa kommande ${rows.length - 1} timmar`;
+  b.setAttribute("aria-expanded", wxOpen ? "true" : "false");
 };
+const renderWx = d => { wxData = d; drawWx(); };
+$("wxtoggle").onclick = () => { wxOpen = !wxOpen; drawWx(); };
 
 const renderBus = d => {
   $("bus").innerHTML = d.buses.length ? d.buses.map(b => `
@@ -180,7 +191,7 @@ const renderDisTo = id => d => {
     : '<div class="status ok">Inga kända störningar</div>';
 };
 
-let map, bm = {}, lastKey = null;
+let map, bm = {};
 const bmIcon = line => L.divIcon({ className: "", html: `<div class="bm">${esc(line)}</div>`, iconSize: [38, 24], iconAnchor: [19, 12] });
 const glide = (m, to) => {
   if (m._anim) cancelAnimationFrame(m._anim);
@@ -196,10 +207,14 @@ const renderMap = d => {
   if (typeof L === "undefined") throw new Error("Kartbiblioteket kunde inte laddas");
   const T = [d.target.lat, d.target.lon];
   if (!map) {
-    map = L.map("map").setView(T, 15);
+    map = L.map("map", { zoomSnap: 0 });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
     L.circleMarker(T, { radius: 9, color: "#fff", weight: 2, fillColor: "#b3261e", fillOpacity: 1 })
       .addTo(map).bindTooltip(d.target.name || "Svartbäckens vårdcentral");
+    // Startvy: exakt 1500 m hög, hållplatsen i mitten med 6 % marginal från nederkanten.
+    // Görs bara en gång, oavsett var bussarna är. Därefter styr du vyn själv.
+    const span = 1500 / 111320;   // 1500 m i grader latitud
+    map.fitBounds([[T[0] - span * 0.06, T[1]], [T[0] + span * 0.94, T[1]]], { padding: [0, 0], animate: false });
   }
   // En markör per buss: flytta den befintliga, skapa bara en ny om bussen är ny.
   const seen = {};
@@ -214,16 +229,6 @@ const renderMap = d => {
   Object.keys(bm).forEach(id => {
     if (!seen[id]) { if (bm[id]._anim) cancelAnimationFrame(bm[id]._anim); map.removeLayer(bm[id]); delete bm[id]; }
   });
-  // Hållplatsen längst ned i mitten: bussarna kommer uppifrån. Ramen speglas kring hållplatsen
-  // i sidled och sträcker sig minst ca 450 m norrut.
-  const key = d.buses.map(b => b.id).sort().join(",");
-  if (key !== lastKey) {
-    lastKey = key;
-    const pts = [T, [T[0] + 0.004, T[1]]];
-    d.buses.forEach(b => { pts.push([b.lat, b.lon]); pts.push([b.lat, 2 * T[1] - b.lon]); });
-    map.invalidateSize();
-    map.fitBounds(pts, { padding: [30, 30], maxZoom: 16, animate: false });
-  }
   $("maplist").innerHTML = (d.buses.length
     ? d.buses.map(b => `<span class="tag">${esc(b.line)}</span> ${b.minutes < 1 ? "Nu" : b.minutes + " min"}`).join(" · ")
     : "Ingen buss med GPS-position just nu.")
