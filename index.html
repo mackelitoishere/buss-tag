@@ -50,7 +50,13 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 #map.paused{opacity:.55}
 .tmin{display:block;font-size:.8rem;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .links a{font-weight:600;text-decoration:none}
-button.sec{margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--accent);font:inherit;font-weight:600}
+[hidden]{display:none !important}
+.btn{width:100%;padding:12px;border:0;border-radius:12px;background:#0b5cad;color:#fff;font:inherit;font-size:1.05rem;font-weight:700;cursor:pointer}
+.btn.small{margin-top:8px;padding:10px;font-size:1rem}
+.btn.chev::after{content:" ▾"}
+.btn.chev[aria-expanded="true"]::after{content:" ▴"}
+.grp{display:grid;gap:12px}
+.wd{display:inline-block}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -62,10 +68,12 @@ button.sec{margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px s
       <thead><tr><th>Tid</th><th>Väder</th><th class="n">Nederbörd</th><th class="n">Vind (by)</th></tr></thead>
       <tbody id="wx"><tr><td colspan="4" class="sub">Laddar…</td></tr></tbody>
     </table>
-    <button id="wxtoggle" class="sec" hidden aria-expanded="false"></button>
+    <button id="wxtoggle" class="btn small" hidden aria-expanded="false"></button>
     <div id="e-wx" class="err" role="alert"></div>
   </section>
 
+  <button id="btn-ups" class="btn chev" aria-expanded="false" aria-controls="grp-ups">Uppsala</button>
+  <div id="grp-ups" class="grp" hidden>
   <section aria-labelledby="h-bus">
     <h2 id="h-bus">Buss mot stan från Svartbäckens vårdcentral <small id="u-bus" aria-live="polite"></small></h2>
     <ul id="bus" aria-live="polite"><li class="sub">Laddar…</li></ul>
@@ -93,6 +101,10 @@ button.sec{margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px s
     <div id="e-tr" class="err" role="alert"></div>
   </section>
 
+  </div>
+
+  <button id="btn-sth" class="btn chev" aria-expanded="false" aria-controls="grp-sth">Stockholm</button>
+  <div id="grp-sth" class="grp" hidden>
   <section aria-labelledby="h-dis2">
     <h2 id="h-dis2">Störningar Stockholm–Uppsala <small id="u-dis2"></small></h2>
     <div id="dis2" aria-live="polite"><div class="status ok">Laddar…</div></div>
@@ -104,6 +116,8 @@ button.sec{margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px s
     <ul id="tr2" aria-live="polite"><li class="sub">Laddar…</li></ul>
     <div id="e-tr2" class="err" role="alert"></div>
   </section>
+
+  </div>
 
   <section aria-labelledby="h-links">
     <h2 id="h-links">Länkar</h2>
@@ -138,6 +152,14 @@ async function load(path, key, render) {
   }
 }
 
+const COMP = ["N", "NO", "O", "SO", "S", "SV", "V", "NV"];
+const COMP_LONG = ["norr", "nordost", "öst", "sydost", "syd", "sydväst", "väst", "nordväst"];
+// Pilen pekar dit vinden blåser; texten anger varifrån den kommer.
+const windDir = d => {
+  if (d == null) return "";
+  const i = Math.round(d / 45) % 8;
+  return `<div class="sub" role="img" aria-label="Vind från ${COMP_LONG[i]}"><span class="wd" style="transform:rotate(${Math.round(d)}deg)">↓</span> från ${COMP[i]}</div>`;
+};
 let wxOpen = false, wxData = null;
 const drawWx = () => {
   const rows = wxData ? wxData.rows : [];
@@ -148,11 +170,11 @@ const drawWx = () => {
       <td><div class="wx"><span class="ico" aria-hidden="true">${r.icon}</span>
         <div><span class="temp">${fmt(r.temp, 0)}°</span><div class="sub">${esc(r.text)}</div></div></div></td>
       <td class="n">${r.precip > 0 ? fmt(r.precip, 1) + " mm/h" : "–"}</td>
-      <td class="n">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s</td>
+      <td class="n">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s${windDir(r.dir)}</td>
     </tr>`).join("") : '<tr><td colspan="4" class="sub">Ingen prognos just nu.</td></tr>';
   const b = $("wxtoggle");
   b.hidden = rows.length < 2;
-  b.textContent = wxOpen ? "Visa färre timmar" : `Visa kommande ${rows.length - 1} timmar`;
+  b.textContent = wxOpen ? `Dölj väder kommande ${rows.length - 1} timmar` : `Visa väder kommande ${rows.length - 1} timmar`;
   b.setAttribute("aria-expanded", wxOpen ? "true" : "false");
 };
 const renderWx = d => { wxData = d; drawWx(); };
@@ -244,34 +266,53 @@ const updMin = () => document.querySelectorAll("[data-ts]").forEach(e => { e.tex
 const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2");
 const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
 
-const tick = () => {
-  load("/trains-back", "tr2", renderTrains2);
-  load("/disruptions-back", "dis2", renderDis2);
-  load("/weather", "wx", renderWx);
-  load("/buses", "bus", renderBus);
-  load("/trains", "tr", renderTrains);
-  load("/disruptions", "dis", renderDis);
-};
+const grpOpen = { ups: false, sth: false };
+const loadUps = () => { load("/buses", "bus", renderBus); load("/trains", "tr", renderTrains); load("/disruptions", "dis", renderDis); };
+const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); };
+const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); };
 let n = 0;
 tick();
 setInterval(() => {
   n++;
-  load("/buses", "bus", renderBus);
-  if (n % 4 === 0) { load("/trains", "tr", renderTrains); load("/trains-back", "tr2", renderTrains2); }
-  if (n % 8 === 0) { load("/disruptions", "dis", renderDis); load("/disruptions-back", "dis2", renderDis2); }
+  if (grpOpen.ups) {
+    load("/buses", "bus", renderBus);
+    if (n % 4 === 0) load("/trains", "tr", renderTrains);
+    if (n % 8 === 0) load("/disruptions", "dis", renderDis);
+  }
+  if (grpOpen.sth) {
+    if (n % 4 === 0) load("/trains-back", "tr2", renderTrains2);
+    if (n % 8 === 0) load("/disruptions-back", "dis2", renderDis2);
+  }
   if (n % 40 === 0) load("/weather", "wx", renderWx);
 }, 15000);
 // Kartan uppdateras var 3:e sekund, men bara när fliken syns och i högst 2 minuter åt gången.
 const MAP_MS = 2 * 60 * 1000;
 let mapUntil = Date.now() + MAP_MS;
 function mapLoop() {
-  if (document.hidden) return;
+  if (document.hidden || !grpOpen.ups) return;
   if (Date.now() > mapUntil) { $("mapresume").hidden = false; $("map").classList.add("paused"); return; }
   load("/map", "map", renderMap);
 }
 $("mapresume").onclick = () => { mapUntil = Date.now() + MAP_MS; $("mapresume").hidden = true; $("map").classList.remove("paused"); mapLoop(); };
 setInterval(mapLoop, 3000);
 setInterval(updMin, 15000);
+
+// Knapparna Uppsala/Stockholm fäller ut och in sina sektioner. Dolda sektioner hämtar ingen data.
+function toggleGroup(name, btnId, grpId, onOpen) {
+  const g = $(grpId), b = $(btnId), show = g.hidden;
+  g.hidden = !show;
+  grpOpen[name] = show;
+  b.setAttribute("aria-expanded", show ? "true" : "false");
+  if (show) onOpen();
+}
+$("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
+  loadUps();
+  mapUntil = Date.now() + MAP_MS;
+  $("mapresume").hidden = true; $("map").classList.remove("paused");
+  if (map) map.invalidateSize();
+  mapLoop();
+});
+$("btn-sth").onclick = () => toggleGroup("sth", "btn-sth", "grp-sth", loadSth);
 mapLoop();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); mapLoop(); } });
 </script>
