@@ -336,22 +336,17 @@ const renderCMap = d => {
     map2.invalidateSize();
   }
   // Hållplatslägen: en färgad ruta per läge, med etikett "Läge C · 10, 111".
-  const seenS = {}, sib = {};
-  const DIRS = [["right", [16, 0]], ["left", [-16, 0]], ["top", [0, -14]], ["bottom", [0, 14]]];
-  d.stops.forEach((s, i) => {
+  const seenS = {};
+  d.stops.forEach(s => {
     seenS[s.id] = 1;
     const c = stopColor(s.color);
-    const html = `<span class="lblin" style="background:${c}">${esc(s.label)} · ${s.lines.map(esc).join(", ")}</span>`;
-    // Flera lägen på exakt samma punkt (t.ex. E1 och E2) läggs i rad så att de inte skymmer varandra.
-    const ck = s.lat.toFixed(5) + "," + s.lon.toFixed(5);
-    const idx = sib[ck] = (sib[ck] === undefined ? 0 : sib[ck] + 1);
+    const tip = `${esc(s.label)} · linje ${s.lines.map(esc).join(", ")}`;   // visas när man trycker på läget
     const old = st2[s.id];
-    if (old) old.setTooltipContent(html);
+    if (old) old.setTooltipContent(tip);
     else {
-      const m = L.marker([s.lat, s.lon], { icon: sbIcon(s.short, c, idx), zIndexOffset: -500 }).addTo(map2);
+      const m = L.marker([s.lat, s.lon], { icon: sbIcon(s.short, c), zIndexOffset: -500 }).addTo(map2);
       st2[s.id] = m;
-      const [dir, off] = DIRS[i % DIRS.length];   // etiketterna placeras åt olika håll för att inte täcka varandra
-      m.bindTooltip(html, { permanent: true, direction: dir, offset: [off[0] + 32 * idx, off[1]], className: "stoplbl" });
+      m.bindTooltip(tip);
     }
   });
   Object.keys(st2).forEach(id => { if (!seenS[id]) { map2.removeLayer(st2[id]); delete st2[id]; } });
