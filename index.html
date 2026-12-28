@@ -41,13 +41,13 @@ table.w td.tm{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowr
 .temp{font-size:1.2rem;font-weight:700}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding:4px 0 16px}
 a{color:var(--accent)}
-#map{height:320px;border-radius:10px;overflow:hidden;isolation:isolate}
+#map,#cmap{height:320px;border-radius:10px;overflow:hidden;isolation:isolate}
 .bm{background:var(--accent);color:#fff;font-weight:700;border-radius:12px;text-align:center;line-height:20px;font-size:13px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 @media (prefers-color-scheme:dark){.bm{color:#06121f}}
-#maplist{margin-top:8px}
+#maplist,#cmaplist{margin-top:8px}
 button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--accent);color:#fff;font:inherit;font-weight:600}
 @media (prefers-color-scheme:dark){button.r{color:#06121f}}
-#map.paused{opacity:.55}
+#map.paused,#cmap.paused{opacity:.55}
 .tmin{display:block;font-size:.8rem;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .links a{font-weight:600;text-decoration:none}
 [hidden]{display:none !important}
@@ -57,6 +57,17 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .btn.chev[aria-expanded="true"]::after{content:" ▴"}
 .grp{display:grid;gap:12px}
 .wd{display:inline-block}
+.sb{width:30px;height:22px;box-sizing:border-box;border-radius:7px;border:2px solid #fff;color:#fff;font-weight:800;font-size:12px;line-height:18px;text-align:center;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leaflet-tooltip.stoplbl{background:none;border:0;box-shadow:none;padding:0}
+.leaflet-tooltip.stoplbl::before{display:none}
+.lblin{display:inline-block;color:#fff;font-weight:700;font-size:12px;padding:1px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.lage{display:inline-block;color:#fff;font-weight:700;font-size:.75rem;padding:1px 7px;border-radius:6px}
+.bad{background:var(--badbg);color:var(--bad)}
+.kt{display:inline-block;color:#fff;font-weight:700;font-size:.72rem;padding:1px 7px;border-radius:6px;vertical-align:1px}
+.camgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cam{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cam img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.camcap{display:block;padding:6px 8px;font-size:.85rem}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -72,7 +83,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-wx" class="err" role="alert"></div>
   </section>
 
-  <button id="btn-ups" class="btn chev" aria-expanded="false" aria-controls="grp-ups">Uppsala</button>
+  <button id="btn-ups" class="btn chev" aria-expanded="false" aria-controls="grp-ups">Kollektivtrafik från Uppsala</button>
   <div id="grp-ups" class="grp" hidden>
   <section aria-labelledby="h-bus">
     <h2 id="h-bus">Buss mot stan från Svartbäckens vårdcentral <small id="u-bus" aria-live="polite"></small></h2>
@@ -103,7 +114,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 
   </div>
 
-  <button id="btn-sth" class="btn chev" aria-expanded="false" aria-controls="grp-sth">Stockholm</button>
+  <button id="btn-sth" class="btn chev" aria-expanded="false" aria-controls="grp-sth">Kollektivtrafik från Stockholm</button>
   <div id="grp-sth" class="grp" hidden>
   <section aria-labelledby="h-dis2">
     <h2 id="h-dis2">Störningar Stockholm–Uppsala <small id="u-dis2"></small></h2>
@@ -117,6 +128,47 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-tr2" class="err" role="alert"></div>
   </section>
 
+  <section aria-labelledby="h-cbus">
+    <h2 id="h-cbus">Buss mot Svartbäckens vårdcentral från Uppsala C <small id="u-cbus" aria-live="polite"></small></h2>
+    <ul id="cbus" aria-live="polite"><li class="sub">Laddar…</li></ul>
+    <div id="e-cbus" class="err" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-cmap">
+    <h2 id="h-cmap">Karta: nästa 5 bussar från Uppsala C <small id="u-cmap"></small></h2>
+    <div id="cmap" role="img" aria-label="Karta över Uppsala C med hållplatslägen och bussar mot Svartbäckens vårdcentral"></div>
+    <div id="cmaplist" class="sub"></div>
+    <button id="cmapresume" class="r" hidden>Kartan är pausad – tryck för att fortsätta</button>
+    <div id="e-cmap" class="err" role="alert"></div>
+  </section>
+
+  </div>
+
+  <button id="btn-car" class="btn chev" aria-expanded="false" aria-controls="grp-car">Biltrafik från Uppsala</button>
+  <div id="grp-car" class="grp" hidden>
+  <section aria-labelledby="h-ev">
+    <h2 id="h-ev">Olyckor och störningar <small id="u-ev" aria-live="polite"></small></h2>
+    <div id="ev" aria-live="polite"><div class="status ok">Laddar…</div></div>
+    <div id="e-ev" class="err" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-rc">
+    <h2 id="h-rc">Väglag <small id="u-rc"></small></h2>
+    <div id="rc" aria-live="polite"><div class="status ok">Laddar…</div></div>
+    <div id="e-rc" class="err" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-rw">
+    <h2 id="h-rw">Vägarbeten och restriktioner <small id="u-rw"></small></h2>
+    <div id="rw" aria-live="polite"><div class="status ok">Laddar…</div></div>
+  </section>
+
+  <section aria-labelledby="h-cam">
+    <h2 id="h-cam">Trafikkameror nära Uppsala <small id="u-cam"></small></h2>
+    <div id="cam" class="camgrid"><div class="sub">Laddar…</div></div>
+    <div class="sub">Bilderna uppdateras av Trafikverket med några minuters mellanrum. Tryck på en bild för att se den större.</div>
+    <div id="e-cam" class="err" role="alert"></div>
+  </section>
   </div>
 
   <section aria-labelledby="h-links">
@@ -257,6 +309,103 @@ const renderMap = d => {
     + (d.missing && d.missing.length ? `<br>Ingen GPS än: ${d.missing.map(m => esc(m.line) + " (" + m.minutes + " min)").join(", ")}` : "");
 };
 
+// ---- Buss från Uppsala C: lista (med läge) och karta ----
+const PAL = ["#d9480f", "#2b8a3e", "#7048e8", "#c2255c", "#0c8599", "#e8590c", "#5f3dc4", "#1971c2", "#a61e4d", "#087f5b", "#862e9c", "#e67700"];
+const stopColor = i => PAL[i % PAL.length];
+const renderCBus = d => {
+  $("cbus").innerHTML = d.buses.length ? d.buses.map(b => `
+    <li>
+      <div class="badge" aria-label="Linje ${esc(b.line)}">${esc(b.line)}</div>
+      <div class="grow">
+        <div class="dest ${b.canceled ? "cancel" : ""}">${esc(b.direction)}</div>
+        <div class="sub"><span class="lage" style="background:${stopColor(b.color)}">${esc(b.label)}</span> Avgår ${esc(b.time)}${b.delayMin > 0 ? ` · <span class="late">${b.delayMin} min sen</span>` : ""}${b.live ? "" : " · tidtabell"}${b.canceled ? " · INSTÄLLD" : ""}</div>
+      </div>
+      <div class="min">${b.minutes < 1 ? "Nu" : b.minutes + " <span>min</span>"}</div>
+    </li>`).join("") : '<li class="sub">Inga bussar mot vårdcentralen den närmaste timmen.</li>';
+};
+
+let map2, bm2 = {}, st2 = {};
+const C_VIEW = { lat: 59.8574, lon: 17.6483, zoom: 15.4 };   // startvy: Uppsala C (justera här vid behov)
+const cbIcon = (line, c) => L.divIcon({ className: "", html: `<div class="bm" style="border:3px solid ${c}">${esc(line)}</div>`, iconSize: [42, 26], iconAnchor: [21, 13] });
+const sbIcon = (s, c, idx = 0) => L.divIcon({ className: "", html: `<div class="sb" style="background:${c}${String(s).length > 2 ? ";font-size:10px" : ""}">${esc(s)}</div>`, iconSize: [30, 22], iconAnchor: [15 - 32 * idx, 11] });
+const renderCMap = d => {
+  if (typeof L === "undefined") throw new Error("Kartbiblioteket kunde inte laddas");
+  if (!map2) {
+    map2 = L.map("cmap", { zoomSnap: 0 }).setView([C_VIEW.lat, C_VIEW.lon], C_VIEW.zoom);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map2);
+    map2.invalidateSize();
+  }
+  // Hållplatslägen: en färgad ruta per läge, med etikett "Läge C · 10, 111".
+  const seenS = {}, sib = {};
+  const DIRS = [["right", [16, 0]], ["left", [-16, 0]], ["top", [0, -14]], ["bottom", [0, 14]]];
+  d.stops.forEach((s, i) => {
+    seenS[s.id] = 1;
+    const c = stopColor(s.color);
+    const html = `<span class="lblin" style="background:${c}">${esc(s.label)} · ${s.lines.map(esc).join(", ")}</span>`;
+    // Flera lägen på exakt samma punkt (t.ex. E1 och E2) läggs i rad så att de inte skymmer varandra.
+    const ck = s.lat.toFixed(5) + "," + s.lon.toFixed(5);
+    const idx = sib[ck] = (sib[ck] === undefined ? 0 : sib[ck] + 1);
+    const old = st2[s.id];
+    if (old) old.setTooltipContent(html);
+    else {
+      const m = L.marker([s.lat, s.lon], { icon: sbIcon(s.short, c, idx), zIndexOffset: -500 }).addTo(map2);
+      st2[s.id] = m;
+      const [dir, off] = DIRS[i % DIRS.length];   // etiketterna placeras åt olika håll för att inte täcka varandra
+      m.bindTooltip(html, { permanent: true, direction: dir, offset: [off[0] + 32 * idx, off[1]], className: "stoplbl" });
+    }
+  });
+  Object.keys(st2).forEach(id => { if (!seenS[id]) { map2.removeLayer(st2[id]); delete st2[id]; } });
+  // Bussar (GPS): en markör per buss, kantfärg = färgen på bussens läge.
+  const seen = {};
+  d.buses.forEach(b => {
+    seen[b.id] = 1;
+    const label = `Linje ${b.line} mot ${b.direction}: ${b.minutes < 1 ? "nu" : b.minutes + " min"} (${b.label})`;
+    const old = bm2[b.id];
+    if (old) { glide(old, [b.lat, b.lon]); old.setTooltipContent(label); }
+    else { const m = L.marker([b.lat, b.lon], { icon: cbIcon(b.line, stopColor(b.color)) }).addTo(map2); bm2[b.id] = m; m.bindTooltip(label); }
+  });
+  Object.keys(bm2).forEach(id => {
+    if (!seen[id]) { if (bm2[id]._anim) cancelAnimationFrame(bm2[id]._anim); map2.removeLayer(bm2[id]); delete bm2[id]; }
+  });
+  $("cmaplist").innerHTML = d.stops.map(s => `<span class="lage" style="background:${stopColor(s.color)}">${esc(s.label)}</span> ${s.lines.map(esc).join(", ")}`).join(" &nbsp; ")
+    + (d.missing && d.missing.length ? `<br>Ingen GPS än: ${d.missing.map(m => esc(m.line) + " (" + m.minutes + " min)").join(", ")}` : "");
+};
+
+// ---- Biltrafik: olyckor/störningar, väglag, vägarbeten och kameror ----
+const KIND = { accident: ["Olycka", "#b3261e"], queue: ["Kö", "#a15c00"], obstacle: ["Hinder", "#a15c00"], warning: ["Varning", "#a15c00"],
+               info: ["Information", "#0b5cad"], roadwork: ["Vägarbete", "#5b6b7a"], restriction: ["Restriktion", "#5b6b7a"] };
+const evRow = e => {
+  const k = KIND[e.kind] || KIND.info;
+  return `<div class="msg"><span class="kt" style="background:${k[1]}">${esc(e.type || k[0])}</span> <b>${esc(e.title)}</b>${e.road ? ` <span class="sub">· ${esc(e.road)}</span>` : ""}
+    ${e.text ? `<div>${esc(e.text)}</div>` : ""}
+    <div class="sub">${[e.where, e.severity, e.from ? "Sedan " + e.from + (e.until ? " → " + e.until : "") : "", e.km != null ? e.km + " km från Uppsala" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`;
+};
+const renderEv = d => {
+  const acc = d.incidents.filter(e => e.kind === "accident").length, other = d.incidents.length - acc;
+  $("ev").innerHTML = d.incidents.length
+    ? `<div class="status ${acc ? "bad" : "warn"}">${acc ? acc + (acc === 1 ? " olycka" : " olyckor") : ""}${acc && other ? " och " : ""}${other ? other + (other === 1 ? " annan störning" : " andra störningar") : ""} nära Uppsala</div>` + d.incidents.map(evRow).join("")
+    : '<div class="status ok">Inga kända olyckor eller störningar nära Uppsala</div>';
+  $("rw").innerHTML = d.works.length ? d.works.map(evRow).join("") : '<div class="status ok">Inga pågående vägarbeten eller restriktioner i närheten</div>';
+  $("u-rw").textContent = "Uppdaterad " + clock();
+};
+const rcColor = c => c >= 3 ? "#b3261e" : c === 2 ? "#a15c00" : "#17703a";
+const renderRc = d => {
+  if (!d.items.length) { $("rc").innerHTML = '<div class="status ok">Inga väglagsrapporter just nu</div><div class="sub">Väglag rapporteras av Trafikverket under vintersäsongen, 1 november–30 april.</div>'; return; }
+  const worst = d.items[0];
+  $("rc").innerHTML = `<div class="status ${worst.code >= 3 ? "bad" : worst.code === 2 ? "warn" : "ok"}">Sämsta rapporterade väglag: ${esc(worst.text)}${worst.road ? " (" + esc(worst.road) + ")" : ""}</div>`
+    + d.items.map(c => `<div class="msg"><span class="kt" style="background:${rcColor(c.code)}">${esc(c.text)}</span> <b>${esc(c.road)}</b> <span class="sub">${esc(c.where)}</span>
+      ${c.warn ? `<div class="late">${esc(c.warn)}</div>` : ""}
+      <div class="sub">${[c.km != null ? c.km + " km från Uppsala" : "", c.time ? "Uppdaterad " + c.time : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`).join("");
+};
+const renderCam = d => {
+  $("cam").innerHTML = d.cameras.length ? d.cameras.map(c => {
+    const src = c.photo + (c.photo.includes("?") ? "&" : "?") + "_=" + c.ts;   // ny bild när Trafikverket uppdaterat
+    return `<a class="cam" href="${esc(c.full)}" target="_blank" rel="noopener">
+      <img loading="lazy" alt="Kamerabild: ${esc(c.name)}" src="${esc(src)}" data-orig="${esc(c.photo)}" onerror="this.onerror=null;this.src=this.dataset.orig">
+      <span class="camcap"><b>${esc(c.name)}</b><br><span class="sub">${[c.type, c.time ? "bild kl " + c.time : "", c.km + " km"].filter(Boolean).map(esc).join(" · ")}</span></span></a>`;
+  }).join("") : '<div class="sub">Inga kameror hittades.</div>';
+};
+
 const minTxt = ts => {
   const m = Math.round((ts - Date.now()) / 60000);
   return m < 0 ? "(avgått)" : m < 1 ? "(nu)" : m < 60 ? `(${m} min)` : `(${Math.floor(m / 60)} h ${m % 60} min)`;
@@ -266,10 +415,11 @@ const updMin = () => document.querySelectorAll("[data-ts]").forEach(e => { e.tex
 const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2");
 const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
 
-const grpOpen = { ups: false, sth: false };
+const grpOpen = { ups: false, sth: false, car: false };
 const loadUps = () => { load("/buses", "bus", renderBus); load("/trains", "tr", renderTrains); load("/disruptions", "dis", renderDis); };
-const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); };
-const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); };
+const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); load("/cbuses", "cbus", renderCBus); };
+const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); };
+const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); };
 let n = 0;
 tick();
 setInterval(() => {
@@ -280,8 +430,13 @@ setInterval(() => {
     if (n % 8 === 0) load("/disruptions", "dis", renderDis);
   }
   if (grpOpen.sth) {
+    load("/cbuses", "cbus", renderCBus);
     if (n % 4 === 0) load("/trains-back", "tr2", renderTrains2);
     if (n % 8 === 0) load("/disruptions-back", "dis2", renderDis2);
+  }
+  if (grpOpen.car) {
+    if (n % 4 === 0) load("/road-events", "ev", renderEv);
+    if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); }
   }
   if (n % 40 === 0) load("/weather", "wx", renderWx);
 }, 15000);
@@ -295,6 +450,16 @@ function mapLoop() {
 }
 $("mapresume").onclick = () => { mapUntil = Date.now() + MAP_MS; $("mapresume").hidden = true; $("map").classList.remove("paused"); mapLoop(); };
 setInterval(mapLoop, 3000);
+
+// Kartan för Uppsala C: samma regler (var 3:e sekund, bara när fliken syns, högst 2 minuter åt gången).
+let cmapUntil = Date.now() + MAP_MS;
+function cmapLoop() {
+  if (document.hidden || !grpOpen.sth) return;
+  if (Date.now() > cmapUntil) { $("cmapresume").hidden = false; $("cmap").classList.add("paused"); return; }
+  load("/cmap", "cmap", renderCMap);
+}
+$("cmapresume").onclick = () => { cmapUntil = Date.now() + MAP_MS; $("cmapresume").hidden = true; $("cmap").classList.remove("paused"); cmapLoop(); };
+setInterval(cmapLoop, 3000);
 setInterval(updMin, 15000);
 
 // Knapparna Uppsala/Stockholm fäller ut och in sina sektioner. Dolda sektioner hämtar ingen data.
@@ -305,6 +470,7 @@ function toggleGroup(name, btnId, grpId, onOpen) {
   b.setAttribute("aria-expanded", show ? "true" : "false");
   if (show) onOpen();
 }
+$("btn-car").onclick = () => toggleGroup("car", "btn-car", "grp-car", loadCar);
 $("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
   loadUps();
   mapUntil = Date.now() + MAP_MS;
@@ -312,9 +478,15 @@ $("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
   if (map) map.invalidateSize();
   mapLoop();
 });
-$("btn-sth").onclick = () => toggleGroup("sth", "btn-sth", "grp-sth", loadSth);
+$("btn-sth").onclick = () => toggleGroup("sth", "btn-sth", "grp-sth", () => {
+  loadSth();
+  cmapUntil = Date.now() + MAP_MS;
+  $("cmapresume").hidden = true; $("cmap").classList.remove("paused");
+  if (map2) map2.invalidateSize();
+  cmapLoop();
+});
 mapLoop();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); mapLoop(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); mapLoop(); cmapLoop(); } });
 </script>
 </body>
 </html>
