@@ -64,6 +64,8 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .lage{display:inline-block;color:#fff;font-weight:700;font-size:.75rem;padding:1px 7px;border-radius:6px}
 .bad{background:var(--badbg);color:var(--bad)}
 .kt{display:inline-block;color:#fff;font-weight:700;font-size:.72rem;padding:1px 7px;border-radius:6px;vertical-align:1px}
+.more summary{cursor:pointer;color:var(--accent);font-weight:600;padding:10px 0}
+.more[open] summary{padding-bottom:4px}
 .camgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .cam{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .cam img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
@@ -384,13 +386,33 @@ const renderEv = d => {
   $("u-rw").textContent = "Uppdaterad " + clock();
 };
 const rcColor = c => c >= 3 ? "#b3261e" : c === 2 ? "#a15c00" : "#17703a";
+let rcOpen = false;   // minns om listan med normala vägar är utfälld mellan uppdateringarna
+const rcRow = c => `<div class="msg"><span class="kt" style="background:${rcColor(c.code)}">${esc(c.text)}</span> <b>${esc(c.road)}</b> <span class="sub">${esc(c.where)}</span>
+  ${c.warn ? `<div class="late">${esc(c.warn)}</div>` : ""}
+  <div class="sub">${[c.km != null ? c.km + " km från Uppsala" : "", c.time ? "Uppdaterad " + c.time : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`;
+const rcCompact = items => {
+  const g = new Map();
+  items.forEach(c => {
+    const k = c.road || c.where || "Okänd väg", e = g.get(k) || { road: k, texts: new Set(), n: 0, km: 99 };
+    e.texts.add(c.text); e.n++; e.km = Math.min(e.km, c.km ?? 99); g.set(k, e);
+  });
+  return [...g.values()].sort((a, b) => a.km - b.km).map(e =>
+    `<div class="msg"><b>${esc(e.road)}</b> <span class="sub">${[...e.texts].map(esc).join(", ")}${e.n > 1 ? " · " + e.n + " sträckor" : ""}</span></div>`).join("");
+};
+const rcMore = (label, body) => `<details class="more" ${rcOpen ? "open" : ""} ontoggle="rcOpen=this.open"><summary>${label}</summary>${body}</details>`;
 const renderRc = d => {
-  if (!d.items.length) { $("rc").innerHTML = '<div class="status ok">Inga väglagsrapporter just nu</div><div class="sub">Väglag rapporteras av Trafikverket under vintersäsongen, 1 november–30 april.</div>'; return; }
-  const worst = d.items[0];
-  $("rc").innerHTML = `<div class="status ${worst.code >= 3 ? "bad" : worst.code === 2 ? "warn" : "ok"}">Sämsta rapporterade väglag: ${esc(worst.text)}${worst.road ? " (" + esc(worst.road) + ")" : ""}</div>`
-    + d.items.map(c => `<div class="msg"><span class="kt" style="background:${rcColor(c.code)}">${esc(c.text)}</span> <b>${esc(c.road)}</b> <span class="sub">${esc(c.where)}</span>
-      ${c.warn ? `<div class="late">${esc(c.warn)}</div>` : ""}
-      <div class="sub">${[c.km != null ? c.km + " km från Uppsala" : "", c.time ? "Uppdaterad " + c.time : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`).join("");
+  if (!d.items.length) {
+    $("rc").innerHTML = '<div class="status ok">Inga väglagsrapporter just nu</div><div class="sub">Väglag rapporteras av Trafikverket under vintersäsongen, 1 november–30 april.</div>';
+    return;
+  }
+  const bad = d.items.filter(c => !c.normal), ok = d.items.filter(c => c.normal);
+  if (!bad.length) {   // allt normalt: bara en kort rad, listan är hopfälld
+    $("rc").innerHTML = `<div class="status ok">Normalt väglag på alla ${d.items.length} rapporterade sträckor</div>` + rcMore("Visa vägarna", rcCompact(ok));
+    return;
+  }
+  $("rc").innerHTML = `<div class="status ${bad[0].code >= 3 ? "bad" : "warn"}">${bad.length} av ${d.items.length} sträckor har onormalt väglag eller varning</div>`
+    + bad.map(rcRow).join("")
+    + (ok.length ? rcMore(`Visa ${ok.length} sträckor med normalt väglag`, rcCompact(ok)) : "");
 };
 const renderCam = d => {
   $("cam").innerHTML = d.cameras.length ? d.cameras.map(c => {
