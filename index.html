@@ -31,10 +31,14 @@ li:first-child{border-top:0}
 .ok{background:var(--okbg);color:var(--ok)} .warn{background:var(--warnbg);color:var(--warn)}
 .msg{padding:10px 0;border-top:1px solid var(--line)} .msg:first-of-type{border-top:0}
 .err{color:var(--bad);font-size:.9rem;margin-top:8px}
-table.w{width:100%;border-collapse:collapse}
+table.w{width:100%;border-collapse:collapse;table-layout:fixed}
 table.w th{text-align:left;color:var(--muted);font-size:.75rem;font-weight:600;padding:0 4px 6px}
 table.w td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:middle}
 table.w th.n,table.w td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.w th.c,table.w td.c{text-align:center;font-variant-numeric:tabular-nums}
+table.w th.v,table.w td.v{border-left:1px solid var(--line);padding-left:10px}
+.pop{font-weight:700}
+.pop.hi{color:var(--accent)}
 table.w td.tm{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wx{display:flex;align-items:center;gap:8px}
 .ico{font-size:1.5rem;line-height:1}
@@ -78,7 +82,8 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
   <section aria-labelledby="h-wx">
     <h2 id="h-wx">Väder i Uppsala <small id="u-wx" aria-live="polite"></small></h2>
     <table class="w">
-      <thead><tr><th>Tid</th><th>Väder</th><th class="n">Nederbörd</th><th class="n">Vind (by)</th></tr></thead>
+      <colgroup><col style="width:14%"><col style="width:33%"><col style="width:24%"><col style="width:29%"></colgroup>
+      <thead><tr><th>Tid</th><th>Väder</th><th class="c">Nederbörd</th><th class="n v">Vind (by)</th></tr></thead>
       <tbody id="wx"><tr><td colspan="4" class="sub">Laddar…</td></tr></tbody>
     </table>
     <button id="wxtoggle" class="btn small" hidden aria-expanded="false"></button>
@@ -223,8 +228,8 @@ const drawWx = () => {
       <td class="tm">${esc(r.time)}</td>
       <td><div class="wx"><span class="ico" aria-hidden="true">${r.icon}</span>
         <div><span class="temp">${fmt(r.temp, 0)}°</span><div class="sub">${esc(r.text)}</div></div></div></td>
-      <td class="n">${r.precip > 0 ? fmt(r.precip, 1) + " mm/h" : "–"}</td>
-      <td class="n">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s${windDir(r.dir)}</td>
+      <td class="c">${r.pop != null ? `<div class="pop${r.pop >= 50 ? " hi" : ""}">${fmt(r.pop, 0)} %</div>` : ""}${r.precip > 0 ? `<div class="sub">${fmt(r.precip, 1)} mm/h</div>` : (r.pop == null ? "–" : "")}</td>
+      <td class="n v">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s${windDir(r.dir)}</td>
     </tr>`).join("") : '<tr><td colspan="4" class="sub">Ingen prognos just nu.</td></tr>';
   const b = $("wxtoggle");
   b.hidden = rows.length < 2;
