@@ -363,7 +363,7 @@ const renderCMap = d => {
     if (!seen[id]) { if (bm2[id]._anim) cancelAnimationFrame(bm2[id]._anim); map2.removeLayer(bm2[id]); delete bm2[id]; }
   });
   $("cmaplist").innerHTML = d.stops.map(s => `<span class="lage" style="background:${stopColor(s.color)}">${esc(s.label)}</span> ${s.lines.map(esc).join(", ")}`).join(" &nbsp; ")
-    + (d.missing && d.missing.length ? `<br>Ingen GPS än: ${d.missing.map(m => esc(m.line) + " (" + m.minutes + " min)").join(", ")}` : "");
+    + (d.missing && d.missing.length ? `<br>Ingen GPS än: ${d.missing.map(m => esc(m.line) + " (" + m.minutes + " min)").join(", ")}` : "") + (d.warn ? "<br>Bussarna kunde inte hämtas just nu." : "");
 };
 
 // ---- Biltrafik: olyckor/störningar, väglag, vägarbeten och kameror ----
