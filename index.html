@@ -74,6 +74,14 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .cam{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .cam img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
 .camcap{display:block;padding:6px 8px;font-size:.85rem}
+.ft{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums;font-size:.9rem}
+.ft th{color:var(--muted);font-size:.72rem;font-weight:600;text-align:right;padding:0 2px 6px}
+.ft td{padding:6px 2px;border-top:1px solid var(--line);text-align:right}
+.ft th.l,.ft td.l{text-align:left}
+.ft td.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft tr.aik td{font-weight:700;background:rgba(11,92,173,.14)}
+.when{text-align:right;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.when b{display:block;font-size:1.15rem;color:var(--text)}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -154,7 +162,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
   <button id="btn-car" class="btn chev" aria-expanded="false" aria-controls="grp-car">Biltrafik från Uppsala</button>
   <div id="grp-car" class="grp" hidden>
   <section aria-labelledby="h-ev">
-    <h2 id="h-ev">Olyckor och störningar <small id="u-ev" aria-live="polite"></small></h2>
+    <h2 id="h-ev">Olyckor <small id="u-ev" aria-live="polite"></small></h2>
     <div id="ev" aria-live="polite"><div class="status ok">Laddar…</div></div>
     <div id="e-ev" class="err" role="alert"></div>
   </section>
@@ -164,18 +172,28 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="rc" aria-live="polite"><div class="status ok">Laddar…</div></div>
     <div id="e-rc" class="err" role="alert"></div>
   </section>
-
-  <section aria-labelledby="h-rw">
-    <h2 id="h-rw">Vägarbeten och restriktioner <small id="u-rw"></small></h2>
-    <div id="rw" aria-live="polite"><div class="status ok">Laddar…</div></div>
-  </section>
-
   <section aria-labelledby="h-cam">
     <h2 id="h-cam">Trafikkameror nära Uppsala <small id="u-cam"></small></h2>
     <div id="cam" class="camgrid"><div class="sub">Laddar…</div></div>
     <div class="sub">Bilderna uppdateras av Trafikverket med några minuters mellanrum. Tryck på en bild för att se den större.</div>
     <div id="e-cam" class="err" role="alert"></div>
   </section>
+  </div>
+
+  <button id="btn-fb" class="btn chev" aria-expanded="false" aria-controls="grp-fb">Fotboll</button>
+  <div id="grp-fb" class="grp" hidden>
+  <section aria-labelledby="h-fbt">
+    <h2 id="h-fbt">Allsvenskan – tabell <small id="u-fbt"></small></h2>
+    <div id="fbt" aria-live="polite"><div class="sub">Laddar…</div></div>
+    <div id="e-fbt" class="err" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-fbf">
+    <h2 id="h-fbf">AIK – kommande matcher <small id="u-fbf"></small></h2>
+    <div id="fbf" aria-live="polite"><div class="sub">Laddar…</div></div>
+    <div id="e-fbf" class="err" role="alert"></div>
+  </section>
+  <div class="sub" style="text-align:center">Fotbollsdata: <a href="https://highlightly.net" target="_blank" rel="noopener">Highlightly</a></div>
   </div>
 
   <section aria-labelledby="h-links">
@@ -219,6 +237,7 @@ const windDir = d => {
   const i = Math.round(d / 45) % 8;
   return `<div class="sub" role="img" aria-label="Vind från ${COMP_LONG[i]}"><span class="wd" style="transform:rotate(${Math.round(d)}deg)">↓</span> från ${COMP[i]}</div>`;
 };
+const mmTxt = v => v == null ? "–" : v === 0 ? "0 mm" : v < 0.1 ? "under 0,1 mm" : fmt(v, 1) + " mm";
 let wxOpen = false, wxData = null;
 const drawWx = () => {
   const rows = wxData ? wxData.rows : [];
@@ -228,7 +247,7 @@ const drawWx = () => {
       <td class="tm">${esc(r.time)}</td>
       <td><div class="wx"><span class="ico" aria-hidden="true">${r.icon}</span>
         <div><span class="temp">${fmt(r.temp, 0)}°</span><div class="sub">${esc(r.text)}</div></div></div></td>
-      <td class="c">${r.pop != null ? `<div class="pop${r.pop >= 50 ? " hi" : ""}">${fmt(r.pop, 0)} %</div>` : ""}${r.precip > 0 ? `<div class="sub">${fmt(r.precip, 1)} mm/h</div>` : (r.pop == null ? "–" : "")}</td>
+      <td class="c">${r.pop != null ? `<div class="pop${r.pop >= 50 ? " hi" : ""}">${fmt(r.pop, 0)} %</div>` : ""}<div class="sub">${mmTxt(r.precip)}</div></td>
       <td class="n v">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s${windDir(r.dir)}</td>
     </tr>`).join("") : '<tr><td colspan="4" class="sub">Ingen prognos just nu.</td></tr>';
   const b = $("wxtoggle");
@@ -383,12 +402,10 @@ const evRow = e => {
     <div class="sub">${[e.where, e.severity, e.from ? "Sedan " + e.from + (e.until ? " → " + e.until : "") : "", e.km != null ? e.km + " km från Uppsala" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`;
 };
 const renderEv = d => {
-  const acc = d.incidents.filter(e => e.kind === "accident").length, other = d.incidents.length - acc;
-  $("ev").innerHTML = d.incidents.length
-    ? `<div class="status ${acc ? "bad" : "warn"}">${acc ? acc + (acc === 1 ? " olycka" : " olyckor") : ""}${acc && other ? " och " : ""}${other ? other + (other === 1 ? " annan störning" : " andra störningar") : ""} nära Uppsala</div>` + d.incidents.map(evRow).join("")
-    : '<div class="status ok">Inga kända olyckor eller störningar nära Uppsala</div>';
-  $("rw").innerHTML = d.works.length ? d.works.map(evRow).join("") : '<div class="status ok">Inga pågående vägarbeten eller restriktioner i närheten</div>';
-  $("u-rw").textContent = "Uppdaterad " + clock();
+  const n = d.incidents.length;
+  $("ev").innerHTML = n
+    ? `<div class="status bad">${n} ${n === 1 ? "olycka" : "olyckor"} nära Uppsala</div>` + d.incidents.map(evRow).join("")
+    : '<div class="status ok">Inga kända olyckor nära Uppsala</div>';
 };
 const rcColor = c => c >= 3 ? "#b3261e" : c === 2 ? "#a15c00" : "#17703a";
 let rcOpen = false;   // minns om listan med normala vägar är utfälld mellan uppdateringarna
@@ -428,6 +445,22 @@ const renderCam = d => {
   }).join("") : '<div class="sub">Inga kameror hittades.</div>';
 };
 
+// ---- Fotboll ----
+const gdTxt = v => v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0";
+const renderFbt = d => {
+  $("fbt").innerHTML = `<div class="sub">Säsong ${esc(d.season)}</div>
+  <table class="ft"><colgroup><col style="width:8%"><col style="width:37%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"></colgroup>
+  <thead><tr><th class="l">#</th><th class="l">Lag</th><th>S</th><th>V</th><th>O</th><th>F</th><th>+/−</th><th>P</th></tr></thead>
+  <tbody>${d.rows.map(r => `<tr class="${r.aik ? "aik" : ""}"><td class="l">${esc(r.pos)}</td><td class="l tn">${esc(r.team)}</td><td>${esc(r.p)}</td><td>${esc(r.w)}</td><td>${esc(r.d)}</td><td>${esc(r.l)}</td><td>${esc(gdTxt(r.gd))}</td><td><b>${esc(r.pts)}</b></td></tr>`).join("")}</tbody></table>`;
+};
+const renderFbf = d => {
+  const nm = (n, a) => a ? `<b>${esc(n)}</b>` : esc(n);
+  $("fbf").innerHTML = d.matches.length ? "<ul>" + d.matches.map(m => `<li>
+      <div class="grow"><div style="font-weight:600">${nm(m.home, m.aikHome)} – ${nm(m.away, !m.aikHome)}</div>
+      <div class="sub">${[m.comp, m.round].filter(Boolean).map(esc).join(" · ")}${m.state && !/^not started$/i.test(m.state) ? " · " + esc(m.state) : ""}</div></div>
+      <div class="when">${esc(m.day)}<b>${esc(m.time)}</b></div></li>`).join("") + "</ul>"
+    : '<div class="sub">Inga kommande matcher hittades ännu.</div>';
+};
 const minTxt = ts => {
   const m = Math.round((ts - Date.now()) / 60000);
   return m < 0 ? "(avgått)" : m < 1 ? "(nu)" : m < 60 ? `(${m} min)` : `(${Math.floor(m / 60)} h ${m % 60} min)`;
@@ -437,11 +470,12 @@ const updMin = () => document.querySelectorAll("[data-ts]").forEach(e => { e.tex
 const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2");
 const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
 
-const grpOpen = { ups: false, sth: false, car: false };
+const grpOpen = { ups: false, sth: false, car: false, fb: false };
 const loadUps = () => { load("/buses", "bus", renderBus); load("/trains", "tr", renderTrains); load("/disruptions", "dis", renderDis); };
 const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); load("/cbuses", "cbus", renderCBus); };
 const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); };
-const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); };
+const loadFb = () => { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); };
+const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); if (grpOpen.fb) loadFb(); };
 let n = 0;
 tick();
 setInterval(() => {
@@ -460,6 +494,7 @@ setInterval(() => {
     if (n % 4 === 0) load("/road-events", "ev", renderEv);
     if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); }
   }
+  if (grpOpen.fb && n % 120 === 0) loadFb();   // var 30:e minut; Workern cachar fotbolldata i flera timmar
   if (n % 40 === 0) load("/weather", "wx", renderWx);
 }, 15000);
 // Kartan uppdateras var 3:e sekund, men bara när fliken syns och i högst 2 minuter åt gången.
@@ -492,6 +527,7 @@ function toggleGroup(name, btnId, grpId, onOpen) {
   b.setAttribute("aria-expanded", show ? "true" : "false");
   if (show) onOpen();
 }
+$("btn-fb").onclick = () => toggleGroup("fb", "btn-fb", "grp-fb", loadFb);
 $("btn-car").onclick = () => toggleGroup("car", "btn-car", "grp-car", loadCar);
 $("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
   loadUps();
