@@ -82,6 +82,9 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .ft tr.aik td{font-weight:700;background:rgba(11,92,173,.14)}
 .when{text-align:right;font-size:.8rem;color:var(--muted);white-space:nowrap}
 .when b{display:block;font-size:1.15rem;color:var(--text)}
+.prow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pl{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.9rem;white-space:nowrap}
+.pl b{color:var(--accent);margin-right:4px}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -192,6 +195,11 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <h2 id="h-fbf">AIK – kommande matcher <small id="u-fbf"></small></h2>
     <div id="fbf" aria-live="polite"><div class="sub">Laddar…</div></div>
     <div id="e-fbf" class="err" role="alert"></div>
+  </section>
+  <section aria-labelledby="h-fbl">
+    <h2 id="h-fbl">Laguppställning <small id="u-fbl"></small></h2>
+    <div id="fbl" aria-live="polite"><div class="sub">Laddar…</div></div>
+    <div id="e-fbl" class="err" role="alert"></div>
   </section>
   <div class="sub" style="text-align:center">Fotbollsdata: <a href="https://highlightly.net" target="_blank" rel="noopener">Highlightly</a></div>
   </div>
@@ -461,6 +469,19 @@ const renderFbf = d => {
       <div class="when">${esc(m.day)}<b>${esc(m.time)}</b></div></li>`).join("") + "</ul>"
     : '<div class="sub">Inga kommande matcher hittades ännu.</div>';
 };
+const shortName = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p[0][0] + ". " + p.slice(1).join(" ") : p[0]; };
+const renderFbl = d => {
+  if (!d.lineup) { $("fbl").innerHTML = `<div class="sub">${esc(d.note || "Ingen laguppställning har publicerats ännu.")}</div>`; return; }
+  const m = d.match, L2 = d.lineup;
+  const title = d.kind === "next" ? "Inför nästa match" : "Senast publicerade laguppställning";
+  const head = `<div class="sub">${title}: <b>${esc(m.home)} – ${esc(m.away)}</b>, ${esc(m.day)} ${esc(m.time)}${m.comp ? " (" + esc(m.comp) + ")" : ""}</div>`;
+  const wait = d.kind === "previous" && d.nextMatch
+    ? `<div class="sub" style="margin-top:6px">Laguppställningen till nästa match (${esc(d.nextMatch.home)} – ${esc(d.nextMatch.away)}, ${esc(d.nextMatch.day)} ${esc(d.nextMatch.time)}) visas här cirka en timme före avspark.</div>` : "";
+  const rows = [...L2.rows].reverse().map(r => `<div class="prow">${r.map(p => `<span class="pl"><b>${esc(p.n)}</b>${esc(shortName(p.name))}</span>`).join("")}</div>`).join("");
+  $("fbl").innerHTML = head + wait + (L2.formation ? `<div class="sub" style="margin-top:6px">Formation ${esc(L2.formation)}</div>` : "") + rows
+    + (L2.subs.length ? `<div class="sub">Avbytare: ${L2.subs.map(p => esc(p.n) + " " + esc(shortName(p.name))).join(", ")}</div>` : "");
+};
+
 const minTxt = ts => {
   const m = Math.round((ts - Date.now()) / 60000);
   return m < 0 ? "(avgått)" : m < 1 ? "(nu)" : m < 60 ? `(${m} min)` : `(${Math.floor(m / 60)} h ${m % 60} min)`;
@@ -474,7 +495,7 @@ const grpOpen = { ups: false, sth: false, car: false, fb: false };
 const loadUps = () => { load("/buses", "bus", renderBus); load("/trains", "tr", renderTrains); load("/disruptions", "dis", renderDis); };
 const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); load("/cbuses", "cbus", renderCBus); };
 const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); };
-const loadFb = () => { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); };
+const loadFb = () => { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); load("/fb-lineup", "fbl", renderFbl); };
 const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); if (grpOpen.fb) loadFb(); };
 let n = 0;
 tick();
@@ -494,7 +515,10 @@ setInterval(() => {
     if (n % 4 === 0) load("/road-events", "ev", renderEv);
     if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); }
   }
-  if (grpOpen.fb && n % 120 === 0) loadFb();   // var 30:e minut; Workern cachar fotbolldata i flera timmar
+  if (grpOpen.fb) {   // Workern cachar fotbolldata i flera timmar, så täta uppdateringar kostar inga extra anrop
+    if (n % 20 === 0) load("/fb-lineup", "fbl", renderFbl);
+    if (n % 120 === 0) { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); }
+  }
   if (n % 40 === 0) load("/weather", "wx", renderWx);
 }, 15000);
 // Kartan uppdateras var 3:e sekund, men bara när fliken syns och i högst 2 minuter åt gången.
