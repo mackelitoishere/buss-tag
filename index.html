@@ -40,7 +40,8 @@ table.w th.v,table.w td.v{border-left:1px solid var(--line);padding-left:10px}
 .pop{font-weight:700}
 .pop.hi{color:var(--accent)}
 table.w td.tm{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wx{display:flex;align-items:center;gap:8px}
+table.w td.tm{padding-right:10px}
+.wx{display:flex;align-items:center;gap:8px;padding-left:14px}
 .ico{font-size:1.5rem;line-height:1}
 .temp{font-size:1.2rem;font-weight:700}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding:4px 0 16px}
@@ -80,8 +81,8 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .ft th.l,.ft td.l{text-align:left}
 .ft td.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ft tr.aik td{font-weight:700;background:rgba(11,92,173,.14)}
-.when{text-align:right;font-size:.8rem;color:var(--muted);white-space:nowrap}
-.when b{display:block;font-size:1.15rem;color:var(--text)}
+.when{text-align:right;font-size:1rem;font-weight:700;color:var(--text);white-space:nowrap}
+.when b{display:block;font-size:1rem;font-weight:700;color:var(--text)}
 .prow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
 .pl{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.9rem;white-space:nowrap}
 .pl b{color:var(--accent);margin-right:4px}
@@ -89,12 +90,12 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 #grp-fb section h2{margin:-14px -14px 12px;padding:9px 14px;background:#111111;color:#FFDD00;border-bottom:3px solid #FFDD00;border-radius:13px 13px 0 0}
 #grp-fb section h2 small{color:#e6cf00}
 #grp-fb .ft tr.aik td{background:#FFDD00;color:#111111}
-#grp-fb .when b{display:inline-block;background:#111111;color:#FFDD00;border-radius:6px;padding:2px 8px;font-size:1rem;margin-top:2px}
+#grp-fb .when b{display:inline-block;background:#111111;color:#FFDD00;border-radius:6px;padding:2px 8px;font-size:1rem;font-weight:700;margin-top:3px}
 #grp-fb .pl b{background:#111111;color:#FFDD00;border-radius:4px;padding:0 5px}
 .ft tr.eu td{box-shadow:inset 0 -3px 0 #1a8f3c}
 .ft tr.kv td{box-shadow:inset 0 -3px 0 #e08a00}
 .ft tr.ned td{box-shadow:inset 0 -3px 0 #d12c2c}
-.lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.lg-unused{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:.78rem;color:var(--muted)}
 .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -104,7 +105,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
   <section aria-labelledby="h-wx">
     <h2 id="h-wx">Väder i Uppsala <small id="u-wx" aria-live="polite"></small></h2>
     <table class="w">
-      <colgroup><col style="width:14%"><col style="width:33%"><col style="width:24%"><col style="width:29%"></colgroup>
+      <colgroup><col style="width:17%"><col style="width:31%"><col style="width:23%"><col style="width:29%"></colgroup>
       <thead><tr><th>Tid</th><th>Väder</th><th class="c">Nederbörd</th><th class="n v">Vind (by)</th></tr></thead>
       <tbody id="wx"><tr><td colspan="4" class="sub">Laddar…</td></tr></tbody>
     </table>
@@ -476,14 +477,14 @@ const renderFbt = d => {
   $("fbt").innerHTML = `<div class="sub">Säsong ${esc(d.season)}</div>
   <table class="ft"><colgroup><col style="width:8%"><col style="width:37%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"></colgroup>
   <thead><tr><th class="l">#</th><th class="l">Lag</th><th>S</th><th>V</th><th>O</th><th>F</th><th>+/−</th><th>P</th></tr></thead>
-  <tbody>${d.rows.map(r => `<tr class="${[r.aik ? "aik" : "", lineCls(+r.pos, d.rows.length)].filter(Boolean).join(" ")}"><td class="l">${esc(r.pos)}</td><td class="l tn">${esc(r.team)}</td><td>${esc(r.p)}</td><td>${esc(r.w)}</td><td>${esc(r.d)}</td><td>${esc(r.l)}</td><td>${esc(gdTxt(r.gd))}</td><td><b>${esc(r.pts)}</b></td></tr>`).join("")}</tbody></table>
-  <div class="lg"><span><i style="background:#1a8f3c"></i>Europaspel (plats 1–3)</span><span><i style="background:#e08a00"></i>Kvalspel (plats 14)</span><span><i style="background:#d12c2c"></i>Nedflyttning (plats 15–16)</span></div>`;
+  <tbody>${d.rows.map(r => `<tr class="${[r.aik ? "aik" : "", lineCls(+r.pos, d.rows.length)].filter(Boolean).join(" ")}"><td class="l">${esc(r.pos)}</td><td class="l tn">${esc(r.team)}</td><td>${esc(r.p)}</td><td>${esc(r.w)}</td><td>${esc(r.d)}</td><td>${esc(r.l)}</td><td>${esc(gdTxt(r.gd))}</td><td><b>${esc(r.pts)}</b></td></tr>`).join("")}</tbody></table>`;
 };
+const roundTxt = r => { r = String(r || "").trim(); const m = /^regular season\s*-?\s*(\d+)?$/i.exec(r); return m ? (m[1] ? "Omgång " + m[1] : "") : r; };
 const renderFbf = d => {
   const nm = (n, a) => a ? `<b>${esc(n)}</b>` : esc(n);
   $("fbf").innerHTML = d.matches.length ? "<ul>" + d.matches.map(m => `<li>
       <div class="grow"><div style="font-weight:600">${nm(m.home, m.aikHome)} – ${nm(m.away, !m.aikHome)}</div>
-      <div class="sub">${[m.comp, m.round].filter(Boolean).map(esc).join(" · ")}${m.state && !/^not started$/i.test(m.state) ? " · " + esc(m.state) : ""}</div></div>
+      <div class="sub">${[m.comp, roundTxt(m.round)].filter(Boolean).map(esc).join(" · ")}${m.state && !/^not started$/i.test(m.state) ? " · " + esc(m.state) : ""}</div></div>
       <div class="when">${esc(m.day)}<b>${esc(m.time)}</b></div></li>`).join("") + "</ul>"
     : '<div class="sub">Inga kommande matcher hittades ännu.</div>';
 };
