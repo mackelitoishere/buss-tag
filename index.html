@@ -58,6 +58,10 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .links a{font-weight:600;text-decoration:none}
 [hidden]{display:none !important}
 .btn{width:100%;padding:12px;border:0;border-radius:12px;background:#0b5cad;color:#fff;font:inherit;font-size:1.05rem;font-weight:700;cursor:pointer}
+#btn-ups,#hide-ups{background:#1b873f}
+#btn-sth,#hide-sth{background:#c62828}
+#btn-car,#hide-car{background:#0b5cad}
+.btn.hide{margin-top:14px}
 .btn.small{margin-top:8px;padding:10px;font-size:1rem}
 .btn.chev::after{content:" ▾"}
 .btn.chev[aria-expanded="true"]::after{content:" ▴"}
@@ -142,6 +146,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-tr" class="err" role="alert"></div>
   </section>
 
+    <button id="hide-ups" class="btn small grn hide" type="button">Dölj</button>
   </div>
 
   <button id="btn-sth" class="btn chev" aria-expanded="false" aria-controls="grp-sth">Kollektivtrafik från Stockholm</button>
@@ -172,6 +177,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-cmap" class="err" role="alert"></div>
   </section>
 
+    <button id="hide-sth" class="btn small red hide" type="button">Dölj</button>
   </div>
 
   <button id="btn-car" class="btn chev" aria-expanded="false" aria-controls="grp-car">Biltrafik från Uppsala</button>
@@ -193,6 +199,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div class="sub">Bilderna uppdateras av Trafikverket med några minuters mellanrum. Tryck på en bild för att se den större.</div>
     <div id="e-cam" class="err" role="alert"></div>
   </section>
+    <button id="hide-car" class="btn small blu hide" type="button">Dölj</button>
   </div>
 
   <button id="btn-fb" class="btn chev" aria-expanded="false" aria-controls="grp-fb">Fotboll</button>
@@ -602,6 +609,7 @@ function toggleGroup(name, btnId, grpId, onOpen) {
   b.setAttribute("aria-expanded", show ? "true" : "false");
   if (show) onOpen();
 }
+["ups", "sth", "car"].forEach(g => { $("hide-" + g).onclick = () => { $("btn-" + g).click(); $("btn-" + g).scrollIntoView({ block: "center" }); }; });
 $("btn-fb").onclick = () => toggleGroup("fb", "btn-fb", "grp-fb", loadFb);
 $("btn-car").onclick = () => toggleGroup("car", "btn-car", "grp-car", loadCar);
 $("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
