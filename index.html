@@ -42,7 +42,8 @@ table.w th.v,table.w td.v{border-left:1px solid var(--line);padding-left:10px}
 table.w td.tm{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 table.w td.tm{padding-right:10px}
 .wx{display:flex;align-items:center;gap:8px;padding-left:14px}
-.ico{font-size:1.5rem;line-height:1}
+.ico{font-size:1.5rem;line-height:1;flex:none;width:40px;height:40px;display:inline-flex}
+.ico svg{display:block}
 .temp{font-size:1.2rem;font-weight:700}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding:4px 0 16px}
 a{color:var(--accent)}
@@ -262,6 +263,29 @@ const windDir = d => {
   return `<div class="sub" role="img" aria-label="Vind från ${COMP_LONG[i]}"><span class="wd" style="transform:rotate(${Math.round(d)}deg)">↓</span> från ${COMP[i]}</div>`;
 };
 const mmTxt = v => v == null ? "–" : v === 0 ? "0 mm" : v < 0.1 ? "under 0,1 mm" : fmt(v, 1) + " mm";
+const wxSvg = e => {
+  const sun = (x, y, r) => { let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFB300" stroke="#E65100" stroke-width="1.5"/>`;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), n = Math.sin(a);
+      s += `<line x1="${(x + c * (r + 3)).toFixed(1)}" y1="${(y + n * (r + 3)).toFixed(1)}" x2="${(x + c * (r + 7)).toFixed(1)}" y2="${(y + n * (r + 7)).toFixed(1)}" stroke="#FF8F00" stroke-width="2.5" stroke-linecap="round"/>`; }
+    return s; };
+  const cloud = (dx, dy, fill, stroke) => `<path transform="translate(${dx} ${dy})" d="M12 30h18a7 7 0 0 0 0-14 9 9 0 0 0-17-2 7.5 7.5 0 0 0-1 16z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  const rain = (n, col) => Array.from({ length: n }, (_, i) => `<line x1="${13 + i * 7}" y1="34" x2="${10 + i * 7}" y2="41" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>`).join("");
+  const flake = (x, y) => `<g stroke="#4FC3F7" stroke-width="2" stroke-linecap="round"><line x1="${x - 3}" y1="${y}" x2="${x + 3}" y2="${y}"/><line x1="${x}" y1="${y - 3}" x2="${x}" y2="${y + 3}"/><line x1="${x - 2}" y1="${y - 2}" x2="${x + 2}" y2="${y + 2}"/><line x1="${x - 2}" y1="${y + 2}" x2="${x + 2}" y2="${y - 2}"/></g>`;
+  const grey = cloud(0, 0, "#CFD8DC", "#607D8B"), dark = cloud(0, 0, "#90A4AE", "#37474F");
+  let b;
+  if (e.startsWith("☀")) b = sun(24, 24, 9);
+  else if (e.startsWith("🌤")) b = sun(17, 17, 7) + cloud(5, 6, "#ECEFF1", "#607D8B");
+  else if (e === "⛅") b = sun(16, 15, 7) + cloud(6, 6, "#CFD8DC", "#607D8B");
+  else if (e.startsWith("☁")) b = cloud(0, -2, "#CFD8DC", "#546E7A");
+  else if (e.startsWith("🌫")) b = cloud(0, -6, "#CFD8DC", "#607D8B") + `<g stroke="#78909C" stroke-width="3" stroke-linecap="round"><line x1="8" y1="31" x2="38" y2="31"/><line x1="12" y1="37" x2="42" y2="37"/></g>`;
+  else if (e.startsWith("🌦")) b = sun(14, 13, 6) + cloud(6, -2, "#CFD8DC", "#607D8B") + rain(3, "#1E88E5");
+  else if (e.startsWith("🌧")) b = cloud(0, -4, "#B0BEC5", "#455A64") + rain(4, "#1565C0");
+  else if (e.startsWith("⛈")) b = cloud(0, -5, "#78909C", "#263238") + `<path d="M26 27l-6 9h5l-3 8 9-11h-5l3-6z" fill="#FFD600" stroke="#F57F17" stroke-width="1.3" stroke-linejoin="round"/>` + rain(1, "#1565C0");
+  else if (e.startsWith("🌨")) b = cloud(0, -4, "#B0BEC5", "#455A64") + flake(15, 37) + `<line x1="24" y1="34" x2="22" y2="41" stroke="#1565C0" stroke-width="2.6" stroke-linecap="round"/>` + flake(33, 37);
+  else if (e.startsWith("❄")) b = cloud(0, -4, "#CFD8DC", "#546E7A") + flake(14, 37) + flake(24, 40) + flake(34, 37);
+  else return e;
+  return `<svg viewBox="0 0 48 48" width="40" height="40" role="img" aria-hidden="true">${b}</svg>`;
+};
 let wxOpen = false, wxData = null;
 const drawWx = () => {
   const rows = wxData ? wxData.rows : [];
@@ -269,7 +293,7 @@ const drawWx = () => {
   $("wx").innerHTML = shown.length ? shown.map(r => `
     <tr>
       <td class="tm">${esc(r.time)}</td>
-      <td><div class="wx"><span class="ico" aria-hidden="true">${r.icon}</span>
+      <td><div class="wx"><span class="ico" aria-hidden="true">${wxSvg(r.icon)}</span>
         <div><span class="temp">${fmt(r.temp, 0)}°</span><div class="sub">${esc(r.text)}</div></div></div></td>
       <td class="c">${r.pop != null ? `<div class="pop${r.pop >= 50 ? " hi" : ""}">${fmt(r.pop, 0)} %</div>` : ""}<div class="sub">${mmTxt(r.precip)}</div></td>
       <td class="n v">${fmt(r.wind, 0)} <span class="sub">(${fmt(r.gust, 0)})</span> m/s${windDir(r.dir)}</td>
