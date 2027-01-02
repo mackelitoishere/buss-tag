@@ -103,7 +103,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .prow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
 .pl{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.9rem;white-space:nowrap}
 .pl b{color:var(--accent);margin-right:4px}
-#btn-fb{background:#111111;color:#FFDD00}
+#btn-fb,#hide-fb{background:#111111;color:#FFDD00}
 #grp-fb section h2{margin:-14px -14px 12px;padding:9px 14px;background:#111111;color:#FFDD00;border-bottom:3px solid #FFDD00;border-radius:13px 13px 0 0}
 #grp-fb section h2 small{color:#e6cf00}
 #grp-fb .ft tr.aik td{background:#FFDD00;color:#111111}
@@ -251,6 +251,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-fbs" class="err" role="alert"></div>
   </section>
   <div class="sub" style="text-align:center">Fotbollsdata: <a href="https://highlightly.net" target="_blank" rel="noopener">Highlightly</a></div>
+    <button id="hide-fb" class="btn small hide" type="button">Dölj</button>
   </div>
 
   <section aria-labelledby="h-links">
@@ -282,7 +283,7 @@ async function load(path, key, render) {
     $("e-" + key).textContent = "";
   } catch (e) {
     const last = $("u-" + key).textContent;
-    $("e-" + key).textContent = "Kunde inte hämta data just nu" + (last ? " (" + last.toLowerCase() + ")" : "") + ". Försöker igen…";
+    $("e-" + key).textContent = "Kunde inte hämta data just nu" + (last ? " (" + last.toLowerCase() + ")" : "") + ". Försöker igen… " + (e && e.message ? "Orsak: " + String(e.message).slice(0, 140) : "");
   }
 }
 
@@ -690,7 +691,7 @@ function toggleGroup(name, btnId, grpId, onOpen) {
   b.setAttribute("aria-expanded", show ? "true" : "false");
   if (show) onOpen();
 }
-["ups", "sth", "car"].forEach(g => { $("hide-" + g).onclick = () => { $("btn-" + g).click(); $("btn-" + g).scrollIntoView({ block: "center" }); }; });
+["ups", "sth", "car", "fb"].forEach(g => { $("hide-" + g).onclick = () => { $("btn-" + g).click(); $("btn-" + g).scrollIntoView({ block: "center" }); }; });
 $("btn-fb").onclick = () => toggleGroup("fb", "btn-fb", "grp-fb", loadFb);
 $("btn-car").onclick = () => toggleGroup("car", "btn-car", "grp-car", loadCar);
 $("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
