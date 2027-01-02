@@ -70,8 +70,10 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .cambig img{display:block;width:100%;height:auto;background:var(--line)}
 .cambig .sub{padding:6px 10px}
 .cn{width:26px;height:26px;border-radius:50%;background:#0b5cad;color:#fff;border:2px solid #fff;font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.cn.r2{background:#e08a00}
 .cn.on{background:#d12c2c;transform:scale(1.25)}
 .btn.hide{margin-top:14px}
+#wxtoggle{background:#3d9be9;width:auto;min-width:60%;padding-left:22px;padding-right:22px}
 .btn.small{margin-top:8px;padding:10px;font-size:1rem}
 .btn.chev::after{content:" ▾"}
 .btn.chev[aria-expanded="true"]::after{content:" ▴"}
@@ -219,7 +221,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
       <img id="cam2img" alt="Stor kamerabild">
       <div id="cam2info" class="sub"></div>
     </div>
-    <div class="sub">Tryck på ett kameranamn eller en markör på kartan för att se en stor bild från just den kameran. Kameror visas längs väg 272, ordnade från Uppsala.</div>
+    <div class="sub">Kartan visar alla kameror: blå cirklar nära Uppsala och orange på väg 272. Tryck på ett kameranamn, en markör eller en bild för att se en stor bild från just den kameran.</div>
     <div id="e-cam2" class="err" role="alert"></div>
   </section>
     <button id="hide-car" class="btn small blu hide" type="button">Dölj</button>
@@ -330,7 +332,7 @@ const drawWx = () => {
     </tr>`).join("") : '<tr><td colspan="4" class="sub">Ingen prognos just nu.</td></tr>';
   const b = $("wxtoggle");
   b.hidden = rows.length < 2;
-  b.textContent = wxOpen ? `Dölj väder kommande ${rows.length - 1} timmar` : `Visa väder kommande ${rows.length - 1} timmar`;
+  b.textContent = wxOpen ? "Dölj väder" : `Visa kommande ${rows.length - 1} timmar`;
   b.setAttribute("aria-expanded", wxOpen ? "true" : "false");
 };
 const renderWx = d => { wxData = d; drawWx(); };
@@ -515,43 +517,42 @@ const renderRc = d => {
     + (ok.length ? rcMore(`Visa ${ok.length} sträckor med normalt väglag`, rcCompact(ok)) : "");
 };
 const renderCam = d => {
+  camNear = d.cameras;
   $("cam").innerHTML = d.cameras.length ? d.cameras.map(c => {
     const src = c.photo + (c.photo.includes("?") ? "&" : "?") + "_=" + c.ts;   // ny bild när Trafikverket uppdaterat
-    return `<a class="cam" href="${esc(c.full)}" target="_blank" rel="noopener">
+    return `<a class="cam" href="${esc(c.full)}" data-id="${esc(c.id)}">
       <img loading="lazy" alt="Kamerabild: ${esc(c.name)}" src="${esc(src)}" data-orig="${esc(c.photo)}" onerror="this.onerror=null;this.src=this.dataset.orig">
       <span class="camcap"><b>${esc(c.name)}</b><br><span class="sub">${[c.type, c.time ? "bild kl " + c.time : "", c.km + " km"].filter(Boolean).map(esc).join(" · ")}</span></span></a>`;
   }).join("") : '<div class="sub">Inga kameror hittades.</div>';
+  $("cam").querySelectorAll("a.cam").forEach(a => a.onclick = e => { e.preventDefault(); cam2Show(a.dataset.id); });
+  drawCamMap();
 };
 
-// ---- Kameror väg 272 med karta ----
-let map272, cam2Layer, cam2Data = [], cam2Sel = null;
+// ---- Kamerakarta: kamerorna nära Uppsala + kamerorna på väg 272 ----
+let map272, cam2Layer, camNear = [], cam272 = [], cam2Data = [], cam2Sel = null;
 const camSrc = (u, ts) => u + (u.includes("?") ? "&" : "?") + "_=" + ts;
+const camInfo = c => [c.type, c.time ? "bild kl " + c.time : "", c.km + " km från Uppsala"].filter(Boolean).join(" · ");
 const cam2Show = id => {
-  const i = cam2Data.findIndex(c => c.id === id);
+  const i = cam2Data.findIndex(c => String(c.id) === String(id));
   if (i < 0) return;
-  const c = cam2Data[i]; cam2Sel = id;
+  const c = cam2Data[i]; cam2Sel = c.id;
   $("cam2big").hidden = false;
   $("cam2name").textContent = c.name;
   $("cam2img").src = camSrc(c.full, c.ts);
   $("cam2img").alt = "Stor kamerabild: " + c.name;
-  $("cam2info").textContent = [c.type, c.time ? "bild kl " + c.time : "", c.km + " km från Uppsala"].filter(Boolean).join(" · ");
+  $("cam2info").textContent = camInfo(c);
   document.querySelectorAll("#cam2list button").forEach((b, k) => b.classList.toggle("on", k === i));
-  document.querySelectorAll(".cn").forEach(e => e.classList.toggle("on", e.dataset.id === String(id)));
+  document.querySelectorAll(".cn").forEach(e => e.classList.toggle("on", e.dataset.id === String(c.id)));
   if (map272) map272.panTo([c.lat, c.lon]);
   $("cam2big").scrollIntoView({ block: "nearest", behavior: "smooth" });
 };
 $("cam2close").onclick = () => { cam2Sel = null; $("cam2big").hidden = true; document.querySelectorAll("#cam2list button,.cn").forEach(e => e.classList.remove("on")); };
-const renderCam2 = d => {
-  cam2Data = d.cameras;
-  if (!d.cameras.length) {
-    $("cam2").innerHTML = '<div class="sub">Inga kameror hittades längs väg 272.</div>';
-    $("map272").hidden = true; $("cam2list").innerHTML = ""; return;
-  }
-  $("cam2").innerHTML = d.cameras.map(c => `<a class="cam" href="#" data-id="${esc(c.id)}">
-      <img loading="lazy" alt="Kamerabild: ${esc(c.name)}" src="${esc(camSrc(c.photo, c.ts))}" data-orig="${esc(c.photo)}" onerror="this.onerror=null;this.src=this.dataset.orig">
-      <span class="camcap"><b>${esc(c.name)}</b><br><span class="sub">${[c.time ? "bild kl " + c.time : "", c.km + " km"].filter(Boolean).map(esc).join(" · ")}</span></span></a>`).join("");
-  $("cam2").querySelectorAll("a.cam").forEach(a => a.onclick = e => { e.preventDefault(); cam2Show(a.dataset.id); });
-  $("cam2list").innerHTML = d.cameras.map((c, i) => `<button type="button" data-id="${esc(c.id)}"><b>${i + 1}</b> ${esc(c.name)}</button>`).join("");
+const drawCamMap = () => {
+  const seen = new Set();
+  cam2Data = [...camNear.map(c => ({ ...c, g: 1 })), ...cam272.map(c => ({ ...c, g: 2 }))]
+    .filter(c => c.lat != null && c.lon != null && !seen.has(String(c.id)) && seen.add(String(c.id)));
+  if (!cam2Data.length) { $("map272").hidden = true; $("cam2list").innerHTML = ""; return; }
+  $("cam2list").innerHTML = cam2Data.map((c, i) => `<button type="button" data-id="${esc(c.id)}"><b>${i + 1}</b> ${esc(c.name)}</button>`).join("");
   $("cam2list").querySelectorAll("button").forEach(b => b.onclick = () => cam2Show(b.dataset.id));
   if (typeof L === "undefined") throw new Error("Kartbiblioteket kunde inte laddas");
   $("map272").hidden = false;
@@ -563,13 +564,25 @@ const renderCam2 = d => {
   }
   map272.invalidateSize();
   cam2Layer.clearLayers();
-  d.cameras.forEach((c, i) => {
-    const m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: "", html: `<div class="cn${c.id === cam2Sel ? " on" : ""}" data-id="${esc(c.id)}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(cam2Layer);
+  cam2Data.forEach((c, i) => {
+    const m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: "", html: `<div class="cn${c.g === 2 ? " r2" : ""}${c.id === cam2Sel ? " on" : ""}" data-id="${esc(c.id)}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(cam2Layer);
     m.bindTooltip(c.name);
     m.on("click", () => cam2Show(c.id));
   });
-  if (first) map272.fitBounds(L.latLngBounds(d.cameras.map(c => [c.lat, c.lon])).pad(0.15));
-  if (cam2Sel) { const c = d.cameras.find(x => x.id === cam2Sel); if (c) { $("cam2img").src = camSrc(c.full, c.ts); $("cam2info").textContent = [c.type, c.time ? "bild kl " + c.time : "", c.km + " km från Uppsala"].filter(Boolean).join(" · "); } }
+  // Kartan anpassas till alla kameror första gången och när antalet kameror ändras.
+  const key = cam2Data.length;
+  if (first || drawCamMap.key !== key) map272.fitBounds(L.latLngBounds(cam2Data.map(c => [c.lat, c.lon])).pad(0.12));
+  drawCamMap.key = key;
+  if (cam2Sel) { const c = cam2Data.find(x => x.id === cam2Sel); if (c) { $("cam2img").src = camSrc(c.full, c.ts); $("cam2info").textContent = camInfo(c); } }
+};
+const renderCam2 = d => {
+  cam272 = d.cameras;
+  $("cam2").innerHTML = d.cameras.length ? d.cameras.map(c => `<a class="cam" href="#" data-id="${esc(c.id)}">
+      <img loading="lazy" alt="Kamerabild: ${esc(c.name)}" src="${esc(camSrc(c.photo, c.ts))}" data-orig="${esc(c.photo)}" onerror="this.onerror=null;this.src=this.dataset.orig">
+      <span class="camcap"><b>${esc(c.name)}</b><br><span class="sub">${[c.time ? "bild kl " + c.time : "", c.km + " km"].filter(Boolean).map(esc).join(" · ")}</span></span></a>`).join("")
+    : '<div class="sub">Inga kameror hittades längs väg 272.</div>';
+  $("cam2").querySelectorAll("a.cam").forEach(a => a.onclick = e => { e.preventDefault(); cam2Show(a.dataset.id); });
+  drawCamMap();
 };
 
 // ---- Fotboll ----
