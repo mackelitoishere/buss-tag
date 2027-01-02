@@ -59,7 +59,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 [hidden]{display:none !important}
 .btn{width:100%;padding:12px;border:0;border-radius:12px;background:#0b5cad;color:#fff;font:inherit;font-size:1.05rem;font-weight:700;cursor:pointer}
 #btn-ups,#hide-ups{background:#1b873f}
-#btn-sth,#hide-sth{background:#c62828}
+#btn-sth,#hide-sth,#btn-alt{background:#c62828}
 #btn-car,#hide-car{background:#0b5cad}
 #map272{height:300px;border-radius:10px;overflow:hidden;isolation:isolate;margin-top:10px}
 .camlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -72,9 +72,13 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
 .cn{width:26px;height:26px;border-radius:50%;background:#0b5cad;color:#fff;border:2px solid #fff;font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .cn.r2{background:#e08a00}
 .cn.on{background:#d12c2c;transform:scale(1.25)}
+#btn-wc,#hide-wc{background:#7b1fa2}
+.wcfig{margin:0 0 14px}
+.wcfig img{display:block;width:100%;height:auto;border-radius:10px;background:var(--line);min-height:120px}
+.wcfig figcaption{padding:6px 2px 0;font-size:.9rem}
 .btn.hide{margin-top:14px}
 #wxtoggle{background:#3d9be9;width:auto;min-width:60%;padding-left:22px;padding-right:22px}
-.btn.small{margin-top:8px;padding:10px;font-size:1rem}
+.btn.small{margin-top:8px;padding:6px 10px;font-size:1rem}
 .btn.chev::after{content:" ▾"}
 .btn.chev[aria-expanded="true"]::after{content:" ▴"}
 .grp{display:grid;gap:12px}
@@ -175,6 +179,14 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-tr2" class="err" role="alert"></div>
   </section>
 
+  <button id="btn-alt" class="btn small red" type="button" aria-expanded="false" aria-controls="alt">Alternativa resvägar</button>
+  <section id="alt" aria-labelledby="h-alt" hidden>
+    <h2 id="h-alt">SL-tåg Stockholm → Uppsala <small id="u-alt"></small></h2>
+    <ul id="altl" aria-live="polite"><li class="sub">Laddar…</li></ul>
+    <div class="sub">Pendeltåg från Stockholm City. De stannar inte vid Stockholm C.</div>
+    <div id="e-alt" class="err" role="alert"></div>
+  </section>
+
   <section aria-labelledby="h-cbus">
     <h2 id="h-cbus">Buss mot Svartbäckens vårdcentral från Uppsala C <small id="u-cbus" aria-live="polite"></small></h2>
     <ul id="cbus" aria-live="polite"><li class="sub">Laddar…</li></ul>
@@ -205,14 +217,8 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="rc" aria-live="polite"><div class="status ok">Laddar…</div></div>
     <div id="e-rc" class="err" role="alert"></div>
   </section>
-  <section aria-labelledby="h-cam">
-    <h2 id="h-cam">Trafikkameror nära Uppsala <small id="u-cam"></small></h2>
-    <div id="cam" class="camgrid"><div class="sub">Laddar…</div></div>
-    <div class="sub">Bilderna uppdateras av Trafikverket med några minuters mellanrum. Tryck på en bild för att se den större.</div>
-    <div id="e-cam" class="err" role="alert"></div>
-  </section>
   <section aria-labelledby="h-cam2">
-    <h2 id="h-cam2">Kamerakarta – alla kameror inom 4,5 mil <small id="u-cam2"></small></h2>
+    <h2 id="h-cam2">Trafikkameror – karta, alla inom 4,5 mil <small id="u-cam2"></small></h2>
     <div id="cam2" class="sub">Laddar…</div>
     <div id="map272" class="cmapbox" hidden></div>
     <div id="cam2list" class="camlist"></div>
@@ -221,7 +227,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
       <img id="cam2img" alt="Stor kamerabild">
       <div id="cam2info" class="sub"></div>
     </div>
-    <div class="sub">Kartan visar alla kameror inom 4,5 mil (45 km) från Uppsala. Tryck på ett kameranamn, en markör eller en bild för att se en stor bild från just den kameran.</div>
+    <div class="sub">Kartan visar alla kameror inom 4,5 mil (45 km) från Uppsala. Tryck på en markör på kartan eller på ett kameranamn för att se en stor bild från just den kameran.</div>
     <div id="e-cam2" class="err" role="alert"></div>
   </section>
     <button id="hide-car" class="btn small blu hide" type="button">Dölj</button>
@@ -252,6 +258,17 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
   </section>
   <div class="sub" style="text-align:center">Fotbollsdata: <a href="https://highlightly.net" target="_blank" rel="noopener">Highlightly</a></div>
     <button id="hide-fb" class="btn small hide" type="button">Dölj</button>
+  </div>
+
+  <button id="btn-wc" class="btn chev" aria-expanded="false" aria-controls="grp-wc">Webbkameror</button>
+  <div id="grp-wc" class="grp" hidden>
+    <section aria-labelledby="h-wc">
+      <h2 id="h-wc">Webbkameror <small id="u-wc"></small></h2>
+      <div id="wcl"><div class="sub">Laddar…</div></div>
+      <div class="sub">Bilderna uppdateras av kamerornas ägare, varje minut eller var 5:e minut. Tryck på en bild för att se den större. Bilder via webcamcollections.com.</div>
+      <div id="e-wc" class="err" role="alert"></div>
+    </section>
+    <button id="hide-wc" class="btn small hide" type="button">Dölj</button>
   </div>
 
   <section aria-labelledby="h-links">
@@ -517,18 +534,6 @@ const renderRc = d => {
     + bad.map(rcRow).join("")
     + (ok.length ? rcMore(`Visa ${ok.length} sträckor med normalt väglag`, rcCompact(ok)) : "");
 };
-const renderCam = d => {
-  camNear = d.cameras;
-  $("cam").innerHTML = d.cameras.length ? d.cameras.map(c => {
-    const src = c.photo + (c.photo.includes("?") ? "&" : "?") + "_=" + c.ts;   // ny bild när Trafikverket uppdaterat
-    return `<a class="cam" href="${esc(c.full)}" data-id="${esc(c.id)}">
-      <img loading="lazy" alt="Kamerabild: ${esc(c.name)}" src="${esc(src)}" data-orig="${esc(c.photo)}" onerror="this.onerror=null;this.src=this.dataset.orig">
-      <span class="camcap"><b>${esc(c.name)}</b><br><span class="sub">${[c.type, c.time ? "bild kl " + c.time : "", c.km + " km"].filter(Boolean).map(esc).join(" · ")}</span></span></a>`;
-  }).join("") : '<div class="sub">Inga kameror hittades.</div>';
-  $("cam").querySelectorAll("a.cam").forEach(a => a.onclick = e => { e.preventDefault(); cam2Show(a.dataset.id); });
-  drawCamMap();
-};
-
 // ---- Kamerakarta: kamerorna nära Uppsala + kamerorna på väg 272 ----
 let map272, cam2Layer, camNear = [], cam272 = [], cam2Data = [], cam2Sel = null;
 const camSrc = (u, ts) => u + (u.includes("?") ? "&" : "?") + "_=" + ts;
@@ -628,15 +633,26 @@ const minTxt = ts => {
 };
 const updMin = () => document.querySelectorAll("[data-ts]").forEach(e => { e.textContent = minTxt(Number(e.dataset.ts)); });
 
-const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2");
+const renderTrains = renderTrainsTo("tr"), renderTrains2 = renderTrainsTo("tr2"), renderAlt = renderTrainsTo("altl");
 const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
 
-const grpOpen = { ups: false, sth: false, car: false, fb: false };
+let altOpen = false;
+const grpOpen = { ups: false, sth: false, car: false, fb: false, wc: false };
 const loadUps = () => { load("/buses", "bus", renderBus); load("/trains", "tr", renderTrains); load("/disruptions", "dis", renderDis); };
-const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); load("/cbuses", "cbus", renderCBus); };
-const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); load("/road-cameras-all", "cam2", renderCam2); };
+const loadAlt = () => { if (altOpen) load("/trains-sl", "alt", renderAlt); };
+const loadSth = () => { loadAlt(); load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); load("/cbuses", "cbus", renderCBus); };
+const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras-all", "cam2", renderCam2); };
+const wcSrc = id => API + "/webcam-img?id=" + encodeURIComponent(id) + "&t=" + Math.floor(Date.now() / 60000);
+const renderWc = d => {
+  if (!$("wcl").querySelector("figure")) {
+    $("wcl").innerHTML = d.cams.map(c => `<figure class="wcfig" data-id="${esc(c.id)}"><a href="${esc(wcSrc(c.id))}" target="_blank" rel="noopener"><img alt="Webbkamera: ${esc(c.name)}" src="${esc(wcSrc(c.id))}"></a><figcaption><b>${esc(c.name)}</b><br><span class="sub">Bilden uppdateras ${esc(c.every)}</span></figcaption></figure>`).join("");
+    return;
+  }
+  $("wcl").querySelectorAll("figure").forEach(f => { const u = wcSrc(f.dataset.id); f.querySelector("img").src = u; f.querySelector("a").href = u; });
+};
+const loadWc = () => load("/webcams", "wc", renderWc);
 const loadFb = () => { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); load("/fb-lineup", "fbl", renderFbl); load("/fb-stats", "fbs", renderFbs); };
-const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); if (grpOpen.fb) loadFb(); };
+const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); if (grpOpen.fb) loadFb(); if (grpOpen.wc) loadWc(); };
 let n = 0;
 tick();
 setInterval(() => {
@@ -648,13 +664,14 @@ setInterval(() => {
   }
   if (grpOpen.sth) {
     load("/cbuses", "cbus", renderCBus);
-    if (n % 4 === 0) load("/trains-back", "tr2", renderTrains2);
+    if (n % 4 === 0) { load("/trains-back", "tr2", renderTrains2); loadAlt(); }
     if (n % 8 === 0) load("/disruptions-back", "dis2", renderDis2);
   }
   if (grpOpen.car) {
     if (n % 4 === 0) load("/road-events", "ev", renderEv);
-    if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); load("/road-cameras-all", "cam2", renderCam2); }
+    if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras-all", "cam2", renderCam2); }
   }
+  if (grpOpen.wc && n % 4 === 0) loadWc();   // nya bilder varje minut
   if (grpOpen.fb) {   // Workern cachar fotbolldata i flera timmar, så täta uppdateringar kostar inga extra anrop
     if (n % 20 === 0) load("/fb-lineup", "fbl", renderFbl);
     if (n % 120 === 0) { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); load("/fb-stats", "fbs", renderFbs); }
@@ -691,7 +708,15 @@ function toggleGroup(name, btnId, grpId, onOpen) {
   b.setAttribute("aria-expanded", show ? "true" : "false");
   if (show) onOpen();
 }
-["ups", "sth", "car", "fb"].forEach(g => { $("hide-" + g).onclick = () => { $("btn-" + g).click(); $("btn-" + g).scrollIntoView({ block: "center" }); }; });
+["ups", "sth", "car", "fb", "wc"].forEach(g => { $("hide-" + g).onclick = () => { $("btn-" + g).click(); $("btn-" + g).scrollIntoView({ block: "center" }); }; });
+$("btn-alt").onclick = () => {
+  altOpen = !altOpen;
+  $("alt").hidden = !altOpen;
+  $("btn-alt").setAttribute("aria-expanded", altOpen ? "true" : "false");
+  $("btn-alt").textContent = altOpen ? "Dölj alternativa resvägar" : "Alternativa resvägar";
+  if (altOpen) loadAlt();
+};
+$("btn-wc").onclick = () => toggleGroup("wc", "btn-wc", "grp-wc", loadWc);
 $("btn-fb").onclick = () => toggleGroup("fb", "btn-fb", "grp-fb", loadFb);
 $("btn-car").onclick = () => toggleGroup("car", "btn-car", "grp-car", loadCar);
 $("btn-ups").onclick = () => toggleGroup("ups", "btn-ups", "grp-ups", () => {
