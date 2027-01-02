@@ -212,8 +212,8 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
     <div id="e-cam" class="err" role="alert"></div>
   </section>
   <section aria-labelledby="h-cam2">
-    <h2 id="h-cam2">Trafikkameror väg 272 Uppsala–Östervåla <small id="u-cam2"></small></h2>
-    <div id="cam2" class="camgrid"><div class="sub">Laddar…</div></div>
+    <h2 id="h-cam2">Kamerakarta – alla kameror inom 4,5 mil <small id="u-cam2"></small></h2>
+    <div id="cam2" class="sub">Laddar…</div>
     <div id="map272" class="cmapbox" hidden></div>
     <div id="cam2list" class="camlist"></div>
     <div id="cam2big" class="cambig" hidden>
@@ -221,7 +221,7 @@ button.r{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px so
       <img id="cam2img" alt="Stor kamerabild">
       <div id="cam2info" class="sub"></div>
     </div>
-    <div class="sub">Kartan visar alla kameror: blå cirklar nära Uppsala och orange på väg 272. Tryck på ett kameranamn, en markör eller en bild för att se en stor bild från just den kameran.</div>
+    <div class="sub">Kartan visar alla kameror inom 4,5 mil (45 km) från Uppsala. Tryck på ett kameranamn, en markör eller en bild för att se en stor bild från just den kameran.</div>
     <div id="e-cam2" class="err" role="alert"></div>
   </section>
     <button id="hide-car" class="btn small blu hide" type="button">Dölj</button>
@@ -565,7 +565,7 @@ const drawCamMap = () => {
   map272.invalidateSize();
   cam2Layer.clearLayers();
   cam2Data.forEach((c, i) => {
-    const m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: "", html: `<div class="cn${c.g === 2 ? " r2" : ""}${c.id === cam2Sel ? " on" : ""}" data-id="${esc(c.id)}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(cam2Layer);
+    const m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: "", html: `<div class="cn${c.id === cam2Sel ? " on" : ""}" data-id="${esc(c.id)}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(cam2Layer);
     m.bindTooltip(c.name);
     m.on("click", () => cam2Show(c.id));
   });
@@ -577,11 +577,7 @@ const drawCamMap = () => {
 };
 const renderCam2 = d => {
   cam272 = d.cameras;
-  $("cam2").innerHTML = d.cameras.length ? d.cameras.map(c => `<a class="cam" href="#" data-id="${esc(c.id)}">
-      <img loading="lazy" alt="Kamerabild: ${esc(c.name)}" src="${esc(camSrc(c.photo, c.ts))}" data-orig="${esc(c.photo)}" onerror="this.onerror=null;this.src=this.dataset.orig">
-      <span class="camcap"><b>${esc(c.name)}</b><br><span class="sub">${[c.time ? "bild kl " + c.time : "", c.km + " km"].filter(Boolean).map(esc).join(" · ")}</span></span></a>`).join("")
-    : '<div class="sub">Inga kameror hittades längs väg 272.</div>';
-  $("cam2").querySelectorAll("a.cam").forEach(a => a.onclick = e => { e.preventDefault(); cam2Show(a.dataset.id); });
+  $("cam2").textContent = d.cameras.length ? `${d.count ?? d.cameras.length} kameror inom ${d.radiusKm ?? 45} km (4,5 mil) från Uppsala.` : "Inga kameror hittades inom 4,5 mil.";
   drawCamMap();
 };
 
@@ -637,7 +633,7 @@ const renderDis = renderDisTo("dis"), renderDis2 = renderDisTo("dis2");
 const grpOpen = { ups: false, sth: false, car: false, fb: false };
 const loadUps = () => { load("/buses", "bus", renderBus); load("/trains", "tr", renderTrains); load("/disruptions", "dis", renderDis); };
 const loadSth = () => { load("/trains-back", "tr2", renderTrains2); load("/disruptions-back", "dis2", renderDis2); load("/cbuses", "cbus", renderCBus); };
-const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); load("/road-cameras-272", "cam2", renderCam2); };
+const loadCar = () => { load("/road-events", "ev", renderEv); load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); load("/road-cameras-all", "cam2", renderCam2); };
 const loadFb = () => { load("/fb-table", "fbt", renderFbt); load("/fb-fixtures", "fbf", renderFbf); load("/fb-lineup", "fbl", renderFbl); load("/fb-stats", "fbs", renderFbs); };
 const tick = () => { load("/weather", "wx", renderWx); if (grpOpen.ups) loadUps(); if (grpOpen.sth) loadSth(); if (grpOpen.car) loadCar(); if (grpOpen.fb) loadFb(); };
 let n = 0;
@@ -656,7 +652,7 @@ setInterval(() => {
   }
   if (grpOpen.car) {
     if (n % 4 === 0) load("/road-events", "ev", renderEv);
-    if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); load("/road-cameras-272", "cam2", renderCam2); }
+    if (n % 8 === 0) { load("/road-conditions", "rc", renderRc); load("/road-cameras", "cam", renderCam); load("/road-cameras-all", "cam2", renderCam2); }
   }
   if (grpOpen.fb) {   // Workern cachar fotbolldata i flera timmar, så täta uppdateringar kostar inga extra anrop
     if (n % 20 === 0) load("/fb-lineup", "fbl", renderFbl);
